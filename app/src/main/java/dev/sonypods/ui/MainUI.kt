@@ -1,8 +1,6 @@
 package dev.sonypods.ui
 
 import android.annotation.SuppressLint
-import androidx.activity.compose.BackHandler
-import android.app.Activity
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
@@ -25,41 +23,41 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.key
+import top.yukonga.miuix.kmp.nav.core.NavDisplay
+import top.yukonga.miuix.kmp.nav.core.navBackStackOf
+import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
+import dev.sonypods.ui.nav.miuixNavigationTransition
+import dev.sonypods.ui.nav.rememberMiuixNavigationEffects
+import dev.sonypods.ui.nav.screenEntries
 import dev.sonypods.bridge.SonyBridge
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.sonypods.bridge.SonyRemoteState
-import dev.sonypods.protocol.NoiseControlMode
 import dev.sonypods.protocol.PlaybackStatus
-import dev.sonypods.protocol.GestureNoiseControlMode
 import dev.sonypods.SonyPodsApp
 import com.mercury.sonypods.R
 import dev.sonypods.config.CardLocation
@@ -71,18 +69,6 @@ import dev.sonypods.ui.components.AppIcons
 import dev.sonypods.ui.components.BarBackdropContent
 import dev.sonypods.ui.components.BarBlurHost
 import dev.sonypods.ui.components.BlurredBar
-import dev.sonypods.ui.components.shouldShowSplitPane
-import dev.sonypods.ui.nav.BACKGROUND_PARALLAX
-import dev.sonypods.ui.nav.BACKGROUND_SCALE_REDUCTION
-import dev.sonypods.ui.nav.EFFECT_VISIBILITY_THRESHOLD
-import dev.sonypods.ui.nav.IslandLayerBackHandlers
-import dev.sonypods.ui.nav.IslandLayerMotion
-import dev.sonypods.ui.nav.IslandLevelHost
-import dev.sonypods.ui.nav.isBoundaryEngaged
-import dev.sonypods.ui.nav.LAYER_ENTER_DURATION
-import dev.sonypods.ui.nav.LAYER_EXIT_DURATION
-import dev.sonypods.ui.nav.MAX_LAYERS
-import dev.sonypods.ui.nav.PredictiveBackBackdrop
 import dev.sonypods.ui.pages.EqDetailPage
 import dev.sonypods.ui.pages.GestureOperationsPage
 import dev.sonypods.ui.pages.MoreSettingsPage
@@ -102,7 +88,6 @@ import dev.sonypods.utils.RootManager
 import dev.sonypods.utils.SoundConnectPrefs
 import dev.sonypods.utils.miuiStrongToast.data.SonyPodsAction
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -110,59 +95,54 @@ import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
-import top.yukonga.miuix.kmp.basic.IconButton
+import dev.sonypods.ui.components.AppIconButton as IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar
-import top.yukonga.miuix.kmp.basic.TopAppBar
+import dev.sonypods.ui.components.AppSmallTopAppBar as SmallTopAppBar
+import dev.sonypods.ui.components.AppTopAppBar as TopAppBar
 import top.yukonga.miuix.kmp.basic.rememberTopAppBarState
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.icon.extended.Delete
 import top.yukonga.miuix.kmp.icon.extended.Pause
 import top.yukonga.miuix.kmp.icon.extended.Play
 import top.yukonga.miuix.kmp.icon.extended.Settings
-import top.yukonga.miuix.kmp.menu.OverlayIconDropdownMenu
+import dev.sonypods.ui.components.AppIconDropdownMenu as OverlayIconDropdownMenu
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
+import dev.sonypods.ui.components.topBarOverscroll
 
-sealed interface Screen {
-    data object Main : Screen
-    data object References : Screen
-    data object Theme : Screen
-    data object TandemDebug : Screen
-    data object Visibility : Screen
+@kotlinx.serialization.Serializable
+sealed interface Screen : top.yukonga.miuix.kmp.nav.core.NavKey {
+    @kotlinx.serialization.Serializable data object Main : Screen
+    @kotlinx.serialization.Serializable data object References : Screen
+    @kotlinx.serialization.Serializable data object Theme : Screen
+    @kotlinx.serialization.Serializable data object TandemDebug : Screen
+    @kotlinx.serialization.Serializable data object Visibility : Screen
 
-    data object EarphoneMoreSettings : Screen
-    data object EarphoneGestureOperations : Screen
-    data object EarphoneMultipointSettings : Screen
-    data object EarphoneEqDetail : Screen
+    @kotlinx.serialization.Serializable data object EarphoneMoreSettings : Screen
+    @kotlinx.serialization.Serializable data object EarphoneGestureOperations : Screen
+    @kotlinx.serialization.Serializable data object EarphoneMultipointSettings : Screen
+    @kotlinx.serialization.Serializable data object EarphoneEqDetail : Screen
 }
 
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @Composable
 fun MainUI(
-    themeMode: MutableState<Int> = mutableStateOf(0),
-    onThemeModeChange: (Int) -> Unit = {},
-    accentMode: MutableState<Int> = mutableStateOf(0),
-    onAccentModeChange: (Int) -> Unit = {},
-    floatingBottomBar: MutableState<Boolean> = mutableStateOf(false),
-    onFloatingBottomBarChange: (Boolean) -> Unit = {},
-    blurBottomBar: MutableState<Boolean> = mutableStateOf(false),
-    onBlurBottomBarChange: (Boolean) -> Unit = {},
-    floatingBottomBarStyle: MutableState<Int> = mutableStateOf(0),
-    onFloatingBottomBarStyleChange: (Int) -> Unit = {},
-    blurTopBar: MutableState<Boolean> = mutableStateOf(false),
-    onBlurTopBarChange: (Boolean) -> Unit = {},
-    predictiveBack: MutableState<Boolean> = mutableStateOf(true),
-    onPredictiveBackChange: (Boolean) -> Unit = {},
-    predictiveBackDistance: MutableState<Int> = mutableStateOf(50),
-    onPredictiveBackDistanceChange: (Int) -> Unit = {},
+    settings: ThemeSettings,
     appLanguage: MutableState<Int> = mutableStateOf(AppLocale.SYSTEM),
     onAppLanguageChange: (Int) -> Unit = {},
     openEarphoneDetailAddress: MutableState<String?> = mutableStateOf(null),
     onExternalDetailRequestConsumed: () -> Unit = {},
 ) {
+    val themeMode = settings.themeMode
+    val accentMode = settings.accentMode
+    val floatingBottomBar = settings.floatingBottomBar
+    val floatingBottomBarStyle = settings.floatingBottomBarStyle
+    val blurBottomBar = settings.blurBottomBar
+    val blurTopBar = settings.blurTopBar
+    val onFloatingBottomBarChange = settings::setFloating
+    val onFloatingBottomBarStyleChange = settings::setFloatingStyle
+    val onBlurBottomBarChange = settings::setBlurBottom
+    val onBlurTopBarChange = settings::setBlurTop
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     // 声压轮询门控的一部分:模块是否在前台(后台时 composition 仍在,须显式观察)。
@@ -199,11 +179,6 @@ fun MainUI(
     var bluetoothServiceResponsive by remember { mutableStateOf(false) }
     var hasRequestedStartupConnection by remember { mutableStateOf(false) }
     val backgroundColor = appBackground()
-    // The floating bar's style: 0 = miuix default pill, 1 = iOS liquid glass. Only
-    // meaningful while the floating bar itself is on.
-    val useIosBottomBar = floatingBottomBar.value && floatingBottomBarStyle.value == 1
-    val useRail = shouldShowSplitPane() && !floatingBottomBar.value && !useIosBottomBar
-    val blurRootForBack = !useRail && (predictiveBack.value || floatingBottomBar.value)
     // Constant page bottom padding like the reference (28dp); the vertical give comes
     // from the bottom-bar slot itself collapsing when the bar hides, not extra padding.
     val pageBottomContentPadding = 28.dp
@@ -273,23 +248,10 @@ fun MainUI(
     // The layered stack above the root — the reference's architecture: pushing adds a
     // layer. The headset's own page is the Earphones tab itself, so an empty stack means
     // that page; only its sub-pages are layers.
-    var layers by remember { mutableStateOf<List<Screen>>(emptyList()) }
-    val motion = remember { List(MAX_LAYERS) { IslandLayerMotion() } }
-    // A popped level keeps rendering its last screen so its exit animation can play —
-    // the reference keeps its `visibleDetail` set after closing for the same reason.
-    // Only ever overwritten while a screen occupies the level, never cleared.
-    val lastScreens = remember { mutableStateListOf<Screen?>(null, null, null) }
-    SideEffect {
-        repeat(MAX_LAYERS) { k ->
-            // Guarded: SnapshotStateList.set records a write even for an equal value, and
-            // this list is read during composition — an unconditional write would keep
-            // scheduling recompositions forever.
-            val screen = layers.getOrNull(k)
-            if (screen != null && lastScreens[k] != screen) lastScreens[k] = screen
-        }
-    }
-    val renderScreens: List<Screen?> = List(MAX_LAYERS) { k ->
-        layers.getOrNull(k) ?: lastScreens[k]
+    val backStack = remember { navBackStackOf(Screen.Main) }
+    val layers = backStack.filterIsInstance<Screen>().drop(1)
+    fun returnToMain() {
+        while (backStack.size > 1) backStack.removeLastOrNull()
     }
 
     val earphoneScreens = remember {
@@ -334,22 +296,22 @@ fun MainUI(
      * flow can be popped is the tab itself.
      */
     fun popToEarphoneTab() {
-        layers = emptyList()
+        returnToMain()
     }
 
     fun focusEarphoneTab() {
         selectedTab = MainTab.Earphones
-        layers = emptyList()
+        returnToMain()
     }
 
     fun openScreen(screen: Screen) {
-        if (layers.lastOrNull() != screen && layers.size < MAX_LAYERS) {
-            layers = layers + screen
+        if (screen !in backStack) {
+            backStack.add(screen)
         }
     }
 
     fun closeLayer() {
-        if (layers.isNotEmpty()) layers = layers.dropLast(1)
+        if (backStack.size > 1) backStack.removeLastOrNull()
     }
 
     val sonyActions = remember(context) {
@@ -470,7 +432,7 @@ fun MainUI(
     // itself to the not-ready presentation.
     LaunchedEffect(canShowDetailPage) {
         if (!canShowDetailPage && earphoneSubPageOpen) {
-            layers = emptyList()
+            returnToMain()
         }
     }
 
@@ -730,447 +692,441 @@ fun MainUI(
         }
     }
 
-    // The reference's layered navigation runtime: per-boundary enter/exit effects and
-    // predictive handlers, verbatim structure generalized to the bounded stack.
-    val predictiveDistance: () -> Long = { predictiveBackDistance.value.coerceIn(25, 100).toLong() }
-
-    repeat(MAX_LAYERS) { k ->
-        val shown = layers.size > k
-        LaunchedEffect(shown, motion[k].predictiveActive) {
-            if (!motion[k].predictiveActive) {
-                val target = if (shown) 1f else 0f
-                val duration = if (shown) LAYER_ENTER_DURATION else LAYER_EXIT_DURATION
-                coroutineScope {
-                    launch {
-                        motion[k].backdropIntensity.animateTo(
-                            target,
-                            tween(duration, easing = FastOutSlowInEasing),
-                        )
-                    }
-                    launch {
-                        motion[k].coveredDepth.animateTo(
-                            target,
-                            tween(duration, easing = FastOutSlowInEasing),
-                        )
-                    }
-                }
-            }
-        }
-        IslandLayerBackHandlers(
-            enabled = predictiveBack.value && layers.size == k + 1,
-            motion = motion[k],
-            maxTranslationPercent = predictiveDistance,
-            onDismissed = {
-                // A predictive commit already slid the layer off-screen; drop its retained
-                // content so the post-commit recomposition cannot replay an exit animation.
-                lastScreens[k] = null
-                layers = layers.take(k)
-            },
-        )
-    }
-    if (!predictiveBack.value) {
-        BackHandler(enabled = layers.isNotEmpty()) { closeLayer() }
-    }
-
     @Composable
     fun LayerScreenContent(screen: Screen) {
         when (screen) {
             Screen.References -> {
-            val referencesScrollBehavior = MiuixScrollBehavior(rememberTopAppBarState())
-            BarBlurHost(
-                bottomBarBlurEnabled = false,
-                topBarBlurEnabled = blurTopBar.value,
-            ) {
-                Scaffold(
-                    topBar = {
-                        BlurredBar(topGradient = true) {
-                            TopAppBar(
-                                title = stringResource(R.string.about_references),
-                                largeTitle = stringResource(R.string.about_references),
-                                color = Color.Transparent,
-                                scrollBehavior = referencesScrollBehavior,
-                                navigationIcon = {
-                                    IconButton(onClick = { closeLayer() }) {
-                                        Icon(imageVector = MiuixIcons.Back, contentDescription = stringResource(R.string.cd_back))
+                val referencesScrollBehavior = MiuixScrollBehavior(rememberTopAppBarState())
+                val referencesListState = androidx.compose.foundation.lazy.rememberLazyListState()
+                BarBlurHost(
+                    bottomBarBlurEnabled = false,
+                    topBarBlurEnabled = blurTopBar.value,
+                ) {
+                    Scaffold(
+                        topBar = {
+                            BlurredBar(topGradient = true) {
+                                TopAppBar(
+                                    title = stringResource(R.string.about_references),
+                                    largeTitle = stringResource(R.string.about_references),
+                                    color = Color.Transparent,
+                                    scrollBehavior = referencesScrollBehavior,
+                                    isContentScrolled = referencesListState.canScrollBackward,
+                                    visualContentOffset = dev.sonypods.ui.components.rememberLazyListTopBarOffset(referencesListState, referencesScrollBehavior),
+                                    navigationIcon = {
+                                        IconButton(onClick = { closeLayer() }) {
+                                            dev.sonypods.ui.components.AppBackIcon(contentDescription = stringResource(R.string.cd_back))
+                                        }
                                     }
-                                }
-                            )
+                                )
+                            }
                         }
-                    }
-                ) { padding ->
-                    // See Screen.About: the page scrolls under the top bar.
-                    BarBackdropContent(modifier = Modifier.fillMaxSize()) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(backgroundColor),
-                        ) {
-                            ReferencesPage(
+                    ) { padding ->
+                        // See Screen.About: the page scrolls under the top bar.
+                        BarBackdropContent(modifier = Modifier.fillMaxSize()) {
+                            Box(
                                 modifier = Modifier
-                                    .overScrollVertical()
-                                    .nestedScroll(referencesScrollBehavior.nestedScrollConnection),
-                                contentPadding = PaddingValues(
-                                    top = padding.calculateTopPadding(),
-                                    bottom = pageBottomContentPadding,
-                                ),
-                            )
+                                    .fillMaxSize()
+                                    .background(backgroundColor),
+                            ) {
+                                ReferencesPage(
+                                    listState = referencesListState,
+                                    modifier = Modifier
+                                        .topBarOverscroll(referencesScrollBehavior)
+                                        .nestedScroll(referencesScrollBehavior.nestedScrollConnection),
+                                    contentPadding = PaddingValues(
+                                        top = padding.calculateTopPadding(),
+                                        bottom = padding.calculateBottomPadding() + pageBottomContentPadding,
+                                    ),
+                                )
+                            }
                         }
                     }
                 }
-            }
             }
             Screen.Theme -> {
-            val themeScrollBehavior = MiuixScrollBehavior(rememberTopAppBarState())
-            BarBlurHost(
-                bottomBarBlurEnabled = false,
-                topBarBlurEnabled = blurTopBar.value,
-            ) {
-                Scaffold(
-                    topBar = {
-                        BlurredBar(topGradient = true) {
-                            TopAppBar(
-                                title = stringResource(R.string.theme_title),
-                                largeTitle = stringResource(R.string.theme_title),
-                                color = Color.Transparent,
-                                scrollBehavior = themeScrollBehavior,
-                                navigationIcon = {
-                                    IconButton(onClick = { closeLayer() }) {
-                                        Icon(imageVector = MiuixIcons.Back, contentDescription = stringResource(R.string.cd_back))
+                val themeScrollBehavior = MiuixScrollBehavior(rememberTopAppBarState())
+                val themeListState = androidx.compose.foundation.lazy.rememberLazyListState()
+                BarBlurHost(
+                    bottomBarBlurEnabled = false,
+                    topBarBlurEnabled = blurTopBar.value,
+                ) {
+                    Scaffold(
+                        topBar = {
+                            BlurredBar(topGradient = true) {
+                                TopAppBar(
+                                    title = stringResource(R.string.theme_title),
+                                    largeTitle = stringResource(R.string.theme_title),
+                                    color = Color.Transparent,
+                                    scrollBehavior = themeScrollBehavior,
+                                    isContentScrolled = themeListState.canScrollBackward,
+                                    visualContentOffset = dev.sonypods.ui.components.rememberLazyListTopBarOffset(themeListState, themeScrollBehavior),
+                                    navigationIcon = {
+                                        IconButton(onClick = { closeLayer() }) {
+                                            dev.sonypods.ui.components.AppBackIcon(contentDescription = stringResource(R.string.cd_back))
+                                        }
                                     }
-                                }
-                            )
+                                )
+                            }
                         }
-                    }
-                ) { padding ->
-                    // See Screen.About: the page scrolls under the top bar.
-                    BarBackdropContent(modifier = Modifier.fillMaxSize()) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(backgroundColor),
-                        ) {
-                            ThemeSettingsPage(
+                    ) { padding ->
+                        // See Screen.About: the page scrolls under the top bar.
+                        BarBackdropContent(modifier = Modifier.fillMaxSize()) {
+                            Box(
                                 modifier = Modifier
-                                    .overScrollVertical()
-                                    .nestedScroll(themeScrollBehavior.nestedScrollConnection),
-                                contentPadding = PaddingValues(
-                                    top = padding.calculateTopPadding(),
-                                    bottom = pageBottomContentPadding,
-                                ),
-                                themeMode = themeMode,
-                                onThemeModeChange = onThemeModeChange,
-                                accentMode = accentMode,
-                                onAccentModeChange = onAccentModeChange,
-                                floatingBottomBar = floatingBottomBar,
-                                onFloatingBottomBarChange = onFloatingBottomBarChange,
-                                blurBottomBar = blurBottomBar,
-                                onBlurBottomBarChange = onBlurBottomBarChange,
-                                floatingBottomBarStyle = floatingBottomBarStyle,
-                                onFloatingBottomBarStyleChange = onFloatingBottomBarStyleChange,
-                                blurTopBar = blurTopBar,
-                                onBlurTopBarChange = onBlurTopBarChange,
-                                predictiveBack = predictiveBack,
-                                onPredictiveBackChange = onPredictiveBackChange,
-                                predictiveBackDistance = predictiveBackDistance,
-                                onPredictiveBackDistanceChange = onPredictiveBackDistanceChange,
-                            )
+                                    .fillMaxSize()
+                                    .background(backgroundColor),
+                            ) {
+                                ThemeSettingsPage(
+                                    listState = themeListState,
+                                    modifier = Modifier
+                                        .topBarOverscroll(themeScrollBehavior)
+                                        .nestedScroll(themeScrollBehavior.nestedScrollConnection),
+                                    contentPadding = PaddingValues(
+                                        top = padding.calculateTopPadding(),
+                                        bottom = padding.calculateBottomPadding() + pageBottomContentPadding,
+                                    ),
+                                    themeMode = themeMode,
+                                    accentMode = accentMode,
+                                    floatingBottomBar = floatingBottomBar,
+                                    onFloatingBottomBarChange = onFloatingBottomBarChange,
+                                    blurBottomBar = blurBottomBar,
+                                    onBlurBottomBarChange = onBlurBottomBarChange,
+                                    floatingBottomBarStyle = floatingBottomBarStyle,
+                                    onFloatingBottomBarStyleChange = onFloatingBottomBarStyleChange,
+                                    blurTopBar = blurTopBar,
+                                    onBlurTopBarChange = onBlurTopBarChange,
+                                    onThemeSelectionChange = settings::setThemeSelection,
+                                    glassStyle = settings.glassStyle,
+                                    onGlassStyleChange = settings::setGlassStyle,
+                                    swipeBack = settings.swipeBack,
+                                    onSwipeBackChange = settings::setSwipeBack,
+                                    navTransitionStyle = settings.navTransitionStyle,
+                                    onNavTransitionStyleChange = settings::setNavTransitionStyle,
+                                )
+                            }
                         }
                     }
                 }
-            }
             }
             Screen.Visibility -> {
-            val visibilityScrollBehavior = MiuixScrollBehavior(rememberTopAppBarState())
-            BarBlurHost(
-                bottomBarBlurEnabled = false,
-                topBarBlurEnabled = blurTopBar.value,
-            ) {
-                Scaffold(
-                    topBar = {
-                        BlurredBar(topGradient = true) {
-                            TopAppBar(
-                                title = stringResource(R.string.visibility_settings_title),
-                                largeTitle = stringResource(R.string.visibility_settings_title),
-                                color = Color.Transparent,
-                                scrollBehavior = visibilityScrollBehavior,
-                                navigationIcon = {
-                                    IconButton(onClick = { closeLayer() }) {
-                                        Icon(imageVector = MiuixIcons.Back, contentDescription = stringResource(R.string.cd_back))
+                val visibilityScrollBehavior = MiuixScrollBehavior(rememberTopAppBarState())
+                val visibilityListState = androidx.compose.foundation.lazy.rememberLazyListState()
+                BarBlurHost(
+                    bottomBarBlurEnabled = false,
+                    topBarBlurEnabled = blurTopBar.value,
+                ) {
+                    Scaffold(
+                        topBar = {
+                            BlurredBar(topGradient = true) {
+                                TopAppBar(
+                                    title = stringResource(R.string.visibility_settings_title),
+                                    largeTitle = stringResource(R.string.visibility_settings_title),
+                                    color = Color.Transparent,
+                                    scrollBehavior = visibilityScrollBehavior,
+                                    isContentScrolled = visibilityListState.canScrollBackward,
+                                    visualContentOffset = dev.sonypods.ui.components.rememberLazyListTopBarOffset(visibilityListState, visibilityScrollBehavior),
+                                    navigationIcon = {
+                                        IconButton(onClick = { closeLayer() }) {
+                                            dev.sonypods.ui.components.AppBackIcon(contentDescription = stringResource(R.string.cd_back))
+                                        }
                                     }
-                                }
-                            )
+                                )
+                            }
                         }
-                    }
-                ) { padding ->
-                    // See Screen.About: the page scrolls under the top bar.
-                    BarBackdropContent(modifier = Modifier.fillMaxSize()) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(backgroundColor),
-                        ) {
-                            VisibilitySettingsPage(
+                    ) { padding ->
+                        // See Screen.About: the page scrolls under the top bar.
+                        BarBackdropContent(modifier = Modifier.fillMaxSize()) {
+                            Box(
                                 modifier = Modifier
-                                    .overScrollVertical()
-                                    .nestedScroll(visibilityScrollBehavior.nestedScrollConnection),
-                                contentPadding = PaddingValues(
-                                    top = padding.calculateTopPadding(),
-                                    bottom = pageBottomContentPadding,
-                                ),
-                                visibility = visibility.value,
-                                onVisibilityChange = { newVisibility ->
-                                    writeConfig {
-                                        visibility.value = newVisibility
-                                        ConfigManager.updateVisibility(newVisibility)
-                                    }
-                                },
-                            )
+                                    .fillMaxSize()
+                                    .background(backgroundColor),
+                            ) {
+                                VisibilitySettingsPage(
+                                    listState = visibilityListState,
+                                    modifier = Modifier
+                                        .topBarOverscroll(visibilityScrollBehavior)
+                                        .nestedScroll(visibilityScrollBehavior.nestedScrollConnection),
+                                    contentPadding = PaddingValues(
+                                        top = padding.calculateTopPadding(),
+                                        bottom = padding.calculateBottomPadding() + pageBottomContentPadding,
+                                    ),
+                                    visibility = visibility.value,
+                                    onVisibilityChange = { newVisibility ->
+                                        writeConfig {
+                                            visibility.value = newVisibility
+                                            ConfigManager.updateVisibility(newVisibility)
+                                        }
+                                    },
+                                )
+                            }
                         }
                     }
                 }
-            }
             }
             Screen.TandemDebug -> {
-            val debugScrollBehavior = MiuixScrollBehavior(rememberTopAppBarState())
-            var clearLogsRequest by remember { androidx.compose.runtime.mutableIntStateOf(0) }
-            var debugPaused by remember { mutableStateOf(false) }
-            BarBlurHost(
-                bottomBarBlurEnabled = false,
-                topBarBlurEnabled = blurTopBar.value,
-            ) {
-                Scaffold(
-                    topBar = {
-                        BlurredBar(topGradient = true) {
-                            TopAppBar(
-                                title = stringResource(R.string.tandem_debug_title),
-                                largeTitle = stringResource(R.string.tandem_debug_title),
-                                color = Color.Transparent,
-                                scrollBehavior = debugScrollBehavior,
-                                navigationIcon = {
-                                    IconButton(onClick = { closeLayer() }) {
-                                        Icon(imageVector = MiuixIcons.Back, contentDescription = stringResource(R.string.cd_back))
+                val debugScrollBehavior = MiuixScrollBehavior(rememberTopAppBarState())
+                val debugListState = androidx.compose.foundation.lazy.rememberLazyListState()
+                var clearLogsRequest by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+                var debugPaused by remember { mutableStateOf(false) }
+                BarBlurHost(
+                    bottomBarBlurEnabled = false,
+                    topBarBlurEnabled = blurTopBar.value,
+                ) {
+                    Scaffold(
+                        topBar = {
+                            BlurredBar(topGradient = true) {
+                                TopAppBar(
+                                    title = stringResource(R.string.tandem_debug_title),
+                                    largeTitle = stringResource(R.string.tandem_debug_title),
+                                    color = Color.Transparent,
+                                    scrollBehavior = debugScrollBehavior,
+                                    isContentScrolled = debugListState.canScrollBackward,
+                                    visualContentOffset = dev.sonypods.ui.components.rememberLazyListTopBarOffset(debugListState, debugScrollBehavior),
+                                    navigationIcon = {
+                                        IconButton(onClick = { closeLayer() }) {
+                                            dev.sonypods.ui.components.AppBackIcon(contentDescription = stringResource(R.string.cd_back))
+                                        }
+                                    },
+                                    actions = {
+                                        IconButton(onClick = { debugPaused = !debugPaused }) {
+                                            Icon(
+                                                imageVector = if (debugPaused) MiuixIcons.Play else MiuixIcons.Pause,
+                                                contentDescription = if (debugPaused) "Resume" else "Pause",
+                                            )
+                                        }
+                                        IconButton(onClick = { clearLogsRequest++ }) {
+                                            Icon(imageVector = MiuixIcons.Delete, contentDescription = stringResource(R.string.cd_clear_logs))
+                                        }
                                     }
-                                },
-                                actions = {
-                                    IconButton(onClick = { debugPaused = !debugPaused }) {
-                                        Icon(
-                                            imageVector = if (debugPaused) MiuixIcons.Play else MiuixIcons.Pause,
-                                            contentDescription = if (debugPaused) "Resume" else "Pause",
-                                        )
-                                    }
-                                    IconButton(onClick = { clearLogsRequest++ }) {
-                                        Icon(imageVector = MiuixIcons.Delete, contentDescription = stringResource(R.string.cd_clear_logs))
-                                    }
-                                }
-                            )
+                                )
+                            }
                         }
-                    }
-                ) { padding ->
-                    // See Screen.About: the page scrolls under the top bar.
-                    BarBackdropContent(modifier = Modifier.fillMaxSize()) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(backgroundColor),
-                        ) {
-                            TandemDebugPage(
-                                modifier = Modifier.nestedScroll(debugScrollBehavior.nestedScrollConnection),
-                                contentPadding = PaddingValues(
-                                    top = padding.calculateTopPadding(),
-                                ),
-                                clearRequest = clearLogsRequest,
-                                paused = debugPaused,
-                            )
+                    ) { padding ->
+                        // See Screen.About: the page scrolls under the top bar.
+                        BarBackdropContent(modifier = Modifier.fillMaxSize()) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(backgroundColor),
+                            ) {
+                                TandemDebugPage(
+                                    listState = debugListState,
+                                    modifier = Modifier
+                                        .topBarOverscroll(debugScrollBehavior)
+                                        .nestedScroll(debugScrollBehavior.nestedScrollConnection),
+                                    contentPadding = PaddingValues(
+                                        top = padding.calculateTopPadding(),
+                                        bottom = padding.calculateBottomPadding() + pageBottomContentPadding,
+                                    ),
+                                    clearRequest = clearLogsRequest,
+                                    paused = debugPaused,
+                                )
+                            }
                         }
                     }
                 }
-            }
             }
             Screen.EarphoneMoreSettings -> {
-            val moreScrollBehavior = MiuixScrollBehavior(rememberTopAppBarState())
-            BarBlurHost(
-                bottomBarBlurEnabled = false,
-                topBarBlurEnabled = blurTopBar.value,
-            ) {
-                Scaffold(
-                    topBar = {
-                        BlurredBar(topGradient = true) {
-                            TopAppBar(
-                                title = stringResource(R.string.more_settings_title),
-                                largeTitle = stringResource(R.string.more_settings_title),
-                                color = Color.Transparent,
-                                scrollBehavior = moreScrollBehavior,
-                                navigationIcon = {
-                                    IconButton(onClick = { closeLayer() }) {
-                                        Icon(imageVector = MiuixIcons.Back, contentDescription = stringResource(R.string.cd_back))
-                                    }
-                                },
-                            )
-                        }
-                    },
-                ) { padding ->
-                    BarBackdropContent(modifier = Modifier.fillMaxSize()) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(backgroundColor),
-                        ) {
-                            MoreSettingsPage(
+                val moreScrollBehavior = MiuixScrollBehavior(rememberTopAppBarState())
+                val moreListState = androidx.compose.foundation.lazy.rememberLazyListState()
+                BarBlurHost(
+                    bottomBarBlurEnabled = false,
+                    topBarBlurEnabled = blurTopBar.value,
+                ) {
+                    Scaffold(
+                        topBar = {
+                            BlurredBar(topGradient = true) {
+                                TopAppBar(
+                                    title = stringResource(R.string.more_settings_title),
+                                    largeTitle = stringResource(R.string.more_settings_title),
+                                    color = Color.Transparent,
+                                    scrollBehavior = moreScrollBehavior,
+                                    isContentScrolled = moreListState.canScrollBackward,
+                                    visualContentOffset = dev.sonypods.ui.components.rememberLazyListTopBarOffset(moreListState, moreScrollBehavior),
+                                    navigationIcon = {
+                                        IconButton(onClick = { closeLayer() }) {
+                                            dev.sonypods.ui.components.AppBackIcon(contentDescription = stringResource(R.string.cd_back))
+                                        }
+                                    },
+                                )
+                            }
+                        },
+                    ) { padding ->
+                        BarBackdropContent(modifier = Modifier.fillMaxSize()) {
+                            Box(
                                 modifier = Modifier
-                                    .overScrollVertical()
-                                    .nestedScroll(moreScrollBehavior.nestedScrollConnection),
-                                contentPadding = padding,
-                                bottomContentPadding = pageBottomContentPadding,
-                                uiState = sonyState,
-                                actions = sonyActions.copy(
-                                    onOpenGestureOperations = { openScreen(Screen.EarphoneGestureOperations) },
-                                    onOpenMultipointSettings = { openScreen(Screen.EarphoneMultipointSettings) },
-                                    onOpenEqDetail = { openScreen(Screen.EarphoneEqDetail) },
-                                ),
-                                visibility = visibility.value,
-                            )
+                                    .fillMaxSize()
+                                    .background(backgroundColor),
+                            ) {
+                                MoreSettingsPage(
+                                    listState = moreListState,
+                                    modifier = Modifier
+                                        .topBarOverscroll(moreScrollBehavior)
+                                        .nestedScroll(moreScrollBehavior.nestedScrollConnection),
+                                    contentPadding = padding,
+                                    bottomContentPadding = pageBottomContentPadding,
+                                    uiState = sonyState,
+                                    actions = sonyActions.copy(
+                                        onOpenGestureOperations = { openScreen(Screen.EarphoneGestureOperations) },
+                                        onOpenMultipointSettings = { openScreen(Screen.EarphoneMultipointSettings) },
+                                        onOpenEqDetail = { openScreen(Screen.EarphoneEqDetail) },
+                                    ),
+                                    visibility = visibility.value,
+                                )
+                            }
                         }
                     }
                 }
-            }
             }
             Screen.EarphoneGestureOperations -> {
-            val gestureScrollBehavior = MiuixScrollBehavior(rememberTopAppBarState())
-            BarBlurHost(
-                bottomBarBlurEnabled = false,
-                topBarBlurEnabled = blurTopBar.value,
-            ) {
-                Scaffold(
-                    topBar = {
-                        BlurredBar(topGradient = true) {
-                            TopAppBar(
-                                title = stringResource(R.string.card_gesture_title),
-                                largeTitle = stringResource(R.string.card_gesture_title),
-                                color = Color.Transparent,
-                                scrollBehavior = gestureScrollBehavior,
-                                navigationIcon = {
-                                    IconButton(onClick = { closeLayer() }) {
-                                        Icon(imageVector = MiuixIcons.Back, contentDescription = stringResource(R.string.cd_back))
-                                    }
-                                },
-                            )
-                        }
-                    },
-                ) { padding ->
-                    BarBackdropContent(modifier = Modifier.fillMaxSize()) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(backgroundColor),
-                        ) {
-                            GestureOperationsPage(
+                val gestureScrollBehavior = MiuixScrollBehavior(rememberTopAppBarState())
+                val gestureListState = androidx.compose.foundation.lazy.rememberLazyListState()
+                BarBlurHost(
+                    bottomBarBlurEnabled = false,
+                    topBarBlurEnabled = blurTopBar.value,
+                ) {
+                    Scaffold(
+                        topBar = {
+                            BlurredBar(topGradient = true) {
+                                TopAppBar(
+                                    title = stringResource(R.string.card_gesture_title),
+                                    largeTitle = stringResource(R.string.card_gesture_title),
+                                    color = Color.Transparent,
+                                    scrollBehavior = gestureScrollBehavior,
+                                    isContentScrolled = gestureListState.canScrollBackward,
+                                    visualContentOffset = dev.sonypods.ui.components.rememberLazyListTopBarOffset(gestureListState, gestureScrollBehavior),
+                                    navigationIcon = {
+                                        IconButton(onClick = { closeLayer() }) {
+                                            dev.sonypods.ui.components.AppBackIcon(contentDescription = stringResource(R.string.cd_back))
+                                        }
+                                    },
+                                )
+                            }
+                        },
+                    ) { padding ->
+                        BarBackdropContent(modifier = Modifier.fillMaxSize()) {
+                            Box(
                                 modifier = Modifier
-                                    .overScrollVertical()
-                                    .nestedScroll(gestureScrollBehavior.nestedScrollConnection),
-                                contentPadding = padding,
-                                bottomContentPadding = pageBottomContentPadding,
-                                uiState = sonyState,
-                                actions = sonyActions,
-                                visibility = visibility.value,
-                            )
+                                    .fillMaxSize()
+                                    .background(backgroundColor),
+                            ) {
+                                GestureOperationsPage(
+                                    listState = gestureListState,
+                                    modifier = Modifier
+                                        .topBarOverscroll(gestureScrollBehavior)
+                                        .nestedScroll(gestureScrollBehavior.nestedScrollConnection),
+                                    contentPadding = padding,
+                                    bottomContentPadding = pageBottomContentPadding,
+                                    uiState = sonyState,
+                                    actions = sonyActions,
+                                    visibility = visibility.value,
+                                )
+                            }
                         }
                     }
                 }
-            }
             }
             Screen.EarphoneMultipointSettings -> {
-            val multipointScrollBehavior = MiuixScrollBehavior(rememberTopAppBarState())
-            // Official behaviour: leaving the add-device flow drops the headset back
-            // to NORMAL_MODE (SC sends the cancel when the waiting screen closes).
-            val pairingMode by rememberUpdatedState(sonyState.multipoint.pairingMode)
-            val cancelPairingMode by rememberUpdatedState(sonyActions.onMultipointPairingModeChange)
-            DisposableEffect(Unit) {
-                onDispose {
-                    if (pairingMode) cancelPairingMode(false)
+                val multipointScrollBehavior = MiuixScrollBehavior(rememberTopAppBarState())
+                val multipointListState = androidx.compose.foundation.lazy.rememberLazyListState()
+                // Official behaviour: leaving the add-device flow drops the headset back
+                // to NORMAL_MODE (SC sends the cancel when the waiting screen closes).
+                val pairingMode by rememberUpdatedState(sonyState.multipoint.pairingMode)
+                val cancelPairingMode by rememberUpdatedState(sonyActions.onMultipointPairingModeChange)
+                DisposableEffect(Unit) {
+                    onDispose {
+                        if (pairingMode) cancelPairingMode(false)
+                    }
                 }
-            }
-            BarBlurHost(
-                bottomBarBlurEnabled = false,
-                topBarBlurEnabled = blurTopBar.value,
-            ) {
-                Scaffold(
-                    topBar = {
-                        BlurredBar(topGradient = true) {
-                            TopAppBar(
-                                title = stringResource(R.string.mp_connect_two_title),
-                                largeTitle = stringResource(R.string.mp_connect_two_title),
-                                color = Color.Transparent,
-                                scrollBehavior = multipointScrollBehavior,
-                                navigationIcon = {
-                                    IconButton(onClick = { closeLayer() }) {
-                                        Icon(imageVector = MiuixIcons.Back, contentDescription = stringResource(R.string.cd_back))
-                                    }
-                                },
-                            )
-                        }
-                    },
-                ) { padding ->
-                    BarBackdropContent(modifier = Modifier.fillMaxSize()) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(backgroundColor),
-                        ) {
-                            MultipointSettingsPage(
+                BarBlurHost(
+                    bottomBarBlurEnabled = false,
+                    topBarBlurEnabled = blurTopBar.value,
+                ) {
+                    Scaffold(
+                        topBar = {
+                            BlurredBar(topGradient = true) {
+                                TopAppBar(
+                                    title = stringResource(R.string.mp_connect_two_title),
+                                    largeTitle = stringResource(R.string.mp_connect_two_title),
+                                    color = Color.Transparent,
+                                    scrollBehavior = multipointScrollBehavior,
+                                    isContentScrolled = multipointListState.canScrollBackward,
+                                    visualContentOffset = dev.sonypods.ui.components.rememberLazyListTopBarOffset(multipointListState, multipointScrollBehavior),
+                                    navigationIcon = {
+                                        IconButton(onClick = { closeLayer() }) {
+                                            dev.sonypods.ui.components.AppBackIcon(contentDescription = stringResource(R.string.cd_back))
+                                        }
+                                    },
+                                )
+                            }
+                        },
+                    ) { padding ->
+                        BarBackdropContent(modifier = Modifier.fillMaxSize()) {
+                            Box(
                                 modifier = Modifier
-                                    .overScrollVertical()
-                                    .nestedScroll(multipointScrollBehavior.nestedScrollConnection),
-                                contentPadding = padding,
-                                bottomContentPadding = pageBottomContentPadding,
-                                uiState = sonyState,
-                                actions = sonyActions,
-                            )
+                                    .fillMaxSize()
+                                    .background(backgroundColor),
+                            ) {
+                                MultipointSettingsPage(
+                                    listState = multipointListState,
+                                    modifier = Modifier
+                                        .topBarOverscroll(multipointScrollBehavior)
+                                        .nestedScroll(multipointScrollBehavior.nestedScrollConnection),
+                                    contentPadding = padding,
+                                    bottomContentPadding = pageBottomContentPadding,
+                                    uiState = sonyState,
+                                    actions = sonyActions,
+                                )
+                            }
                         }
                     }
                 }
-            }
             }
             Screen.EarphoneEqDetail -> {
-            val eqScrollBehavior = MiuixScrollBehavior(rememberTopAppBarState())
-            BarBlurHost(
-                bottomBarBlurEnabled = false,
-                topBarBlurEnabled = blurTopBar.value,
-            ) {
-                Scaffold(
-                    topBar = {
-                        BlurredBar(topGradient = true) {
-                            TopAppBar(
-                                title = stringResource(R.string.sony_eq_title),
-                                largeTitle = stringResource(R.string.sony_eq_title),
-                                color = Color.Transparent,
-                                scrollBehavior = eqScrollBehavior,
-                                navigationIcon = {
-                                    IconButton(onClick = { closeLayer() }) {
-                                        Icon(imageVector = MiuixIcons.Back, contentDescription = stringResource(R.string.cd_back))
-                                    }
-                                },
-                            )
-                        }
-                    },
-                ) { padding ->
-                    BarBackdropContent(modifier = Modifier.fillMaxSize()) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(backgroundColor),
-                        ) {
-                            EqDetailPage(
+                val eqScrollBehavior = MiuixScrollBehavior(rememberTopAppBarState())
+                val eqListState = androidx.compose.foundation.lazy.rememberLazyListState()
+                BarBlurHost(
+                    bottomBarBlurEnabled = false,
+                    topBarBlurEnabled = blurTopBar.value,
+                ) {
+                    Scaffold(
+                        topBar = {
+                            BlurredBar(topGradient = true) {
+                                TopAppBar(
+                                    title = stringResource(R.string.sony_eq_title),
+                                    largeTitle = stringResource(R.string.sony_eq_title),
+                                    color = Color.Transparent,
+                                    scrollBehavior = eqScrollBehavior,
+                                    isContentScrolled = eqListState.canScrollBackward,
+                                    visualContentOffset = dev.sonypods.ui.components.rememberLazyListTopBarOffset(eqListState, eqScrollBehavior),
+                                    navigationIcon = {
+                                        IconButton(onClick = { closeLayer() }) {
+                                            dev.sonypods.ui.components.AppBackIcon(contentDescription = stringResource(R.string.cd_back))
+                                        }
+                                    },
+                                )
+                            }
+                        },
+                    ) { padding ->
+                        BarBackdropContent(modifier = Modifier.fillMaxSize()) {
+                            Box(
                                 modifier = Modifier
-                                    .overScrollVertical()
-                                    .nestedScroll(eqScrollBehavior.nestedScrollConnection),
-                                uiState = sonyState,
-                                actions = sonyActions,
-                                contentPadding = padding,
-                            )
+                                    .fillMaxSize()
+                                    .background(backgroundColor),
+                            ) {
+                                EqDetailPage(
+                                    listState = eqListState,
+                                    modifier = Modifier
+                                        .topBarOverscroll(eqScrollBehavior)
+                                        .nestedScroll(eqScrollBehavior.nestedScrollConnection),
+                                    uiState = sonyState,
+                                    actions = sonyActions,
+                                    contentPadding = padding,
+                                )
+                            }
                         }
                     }
                 }
-            }
             }
             Screen.Main -> Unit
         }
@@ -1185,374 +1141,348 @@ fun MainUI(
         containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) {
-        // The root capture excludes navigation; rails and classic bars using ordinary
-        // back are dimmed with the live main page instead of being covered by the snapshot.
-        val rootEngaged = layers.isNotEmpty() || motion[0].predictiveActive ||
-            motion[0].backdropIntensity.value > EFFECT_VISIBILITY_THRESHOLD
-        BarBlurHost(
-            bottomBarBlurEnabled = blurBottomBar.value,
-            topBarBlurEnabled = false,
-            captureForEffects = blurRootForBack && rootEngaged,
-        ) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                if (!hasAppliedDefaultTab) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(backgroundColor),
-                    )
-                } else {
-                    key(mainTabsGeneration) {
-                        MainTabsScaffold(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .graphicsLayer {
-                                    val depth = motion[0].coveredDepth.value.coerceIn(0f, 1f)
-                                    if (useRail) {
-                                        // miuix-wide-screen: the covered page (Rail + content)
-                                        // parallaxes at 25 % width so the entire previous
-                                        // page slides as one visible unit.
-                                        translationX = -size.width * depth * 0.25f
-                                        alpha = 1f - 0.1f * depth
-                                        scaleX = 1f
-                                        scaleY = 1f
-                                    } else {
-                                        scaleX = 1f - depth * BACKGROUND_SCALE_REDUCTION
-                                        scaleY = scaleX
-                                        translationX = -size.width * depth * BACKGROUND_PARALLAX
-                                        alpha = 1f
-                                    }
-                                },
-                    tabs = tabs,
-                    selectedTab = selectedTab,
-                onTabSelected = { selectedTab = it },
-                floatingBottomBar = floatingBottomBar.value,
-                blurBottomBar = blurBottomBar.value,
-                iosBottomBar = useIosBottomBar,
-                // With ordinary back, the classic bar returns as part of the main page.
-                bottomBarVisible = (!predictiveBack.value && !floatingBottomBar.value) ||
-                    (layers.isEmpty() && !motion[0].predictiveActive &&
-                        motion[0].coveredDepth.value < EFFECT_VISIBILITY_THRESHOLD),
-                blurTopBar = blurTopBar,
-                backgroundColor = backgroundColor,
-                pageBottomContentPadding = pageBottomContentPadding,
-                xposedService = xposedService,
-                bluetoothServiceResponsive = bluetoothServiceResponsive,
-                bluetoothEnabled = bluetoothState.enabled,
-                bondedDeviceCount = bluetoothState.bondedCount,
-                onBluetoothStatusClick = { openBluetoothSettings() },
-                onPairedBluetoothClick = { showEarphoneTab() },
-                earphoneTab = { earphoneBottomPadding ->
-                    val detailScrollBehavior = MiuixScrollBehavior(rememberTopAppBarState())
-                    val isLandscape =
-                        LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-                    // The headset is the page's subject, so its identity outlives the link — and
-                    // outlives the process. `remember` alone only survives while this composition
-                    // does, so the cross-launch fallback comes from the persisted per-device record:
-                    // PodImagePrefs.upsertConnected stamps `lastConnectedAt` on every connect, so the
-                    // newest of those is the headset the user last used.
-                    val lastUsedPref = remember(earphonePrefs.value) {
-                        earphonePrefs.value.maxByOrNull { it.lastConnectedAt }
-                    }
-                    var lastKnownTitle by remember { mutableStateOf("") }
-                    // Only an operable session may set or supply the title. A half-probed one reports
-                    // the neutral placeholder until DEVICE_INFO answers, and a teardown opens exactly
-                    // such a session for a moment — following it flashed "Sony headphones" over the
-                    // real name, and worse, latched it as the remembered one.
-                    if (canShowDetailPage && displayTitle.isNotEmpty()) lastKnownTitle = displayTitle
-                    val knownTitle = displayTitle
-                        .takeIf { canShowDetailPage }
-                        .orEmpty()
-                        .ifEmpty { lastKnownTitle }
-                        .ifEmpty { lastUsedPref?.name.orEmpty() }
-                    // The generic title is a conclusion, not a default: it means "there is no headset
-                    // to name". Until the metadata store has been read that conclusion is not
-                    // available, and drawing it anyway is what made the tab open on 耳机信息 and the
-                    // placeholder image and then visibly swap both — worst of all when this is the
-                    // startup tab, where it is the first thing on screen.
-                    val detailTitle = knownTitle.ifEmpty {
-                        if (earphonePrefsLoaded) stringResource(R.string.pod_info) else ""
-                    }
-                    var lastKnownImageAddress by remember { mutableStateOf(connectedDeviceAddress) }
-                    if (connectedDeviceAddress.isNotBlank()) {
-                        lastKnownImageAddress = connectedDeviceAddress
-                    }
-                    // Own the list state here so returning from a sub-page restores the scroll
-                    // position; a new headset still starts from the top.
-                    val detailListState = remember(lastKnownImageAddress) { LazyListState() }
-                    val imageLookupAddress = connectedDeviceAddress
-                        .ifBlank { lastKnownImageAddress }
-                        .ifBlank { lastUsedPref?.address.orEmpty() }
-                    val currentEarphonePref = earphonePrefs.value.firstOrNull {
-                        it.address.equals(imageLookupAddress, ignoreCase = true)
-                    }
-                    // The headset is here and the session is not usable yet: audio is connected, the
-                    // Tandem side is not done. That covers every real wait — a first connect, a cold
-                    // start, the re-probe an LC3 toggle costs, and the module's own hot-reload
-                    // self-recovery, which is a genuine re-dial even though the engine marks it
-                    // RECOVERING so the island does not replay a connect animation.
-                    //
-                    // A teardown looks identical in every other field: it briefly opens a session on
-                    // the headset's other identity, so `connected` goes true while nothing is ready.
-                    // The audio link is what actually differs — it is going away — and it is the only
-                    // thing here that says so.
-                    val showSessionProgress = sonyState.audioLinkConnected && !canShowDetailPage
-                    var showPowerOffDialog by remember { mutableStateOf(false) }
-                    var showCustomImageDialog by remember { mutableStateOf(false) }
-                    // What the page renders. While the control channel is unusable it is frozen on
-                    // the last operable snapshot, because a teardown does not go straight to empty:
-                    // the stack battery lands a single level before Tandem's L/R and case arrive, and
-                    // a Tandem-only loss can even open a short recovery session on the other identity
-                    // (`phase=RECOVERING` in the engine log). Following those repaints the layout two
-                    // or three times on the way down — default → single battery → three battery — for
-                    // a page the user cannot touch anyway. Greyed means "this is what the headset last
-                    // told us", so hold that.
-                    var lastReadyState by remember { mutableStateOf(sonyState) }
-                    if (canShowDetailPage) lastReadyState = sonyState
-                    val pageState = if (canShowDetailPage) sonyState else lastReadyState
-                    // Losing readiness also freezes the scroll: the page swallows pointer events, so
-                    // whatever position and collapse fraction it was left at can no longer be undone
-                    // by the user. miuix collapses the large title into a centred small one as you
-                    // scroll, and being stuck there while the page cannot scroll reads as a glitch.
-                    LaunchedEffect(canShowDetailPage) {
-                        if (!canShowDetailPage) {
-                            detailScrollBehavior.state.heightOffset = 0f
-                            detailScrollBehavior.state.contentOffset = 0f
-                            runCatching { detailListState.scrollToItem(0) }
-                        }
-                    }
-                    BarBlurHost(
-                        bottomBarBlurEnabled = false,
-                        topBarBlurEnabled = blurTopBar.value,
-                    ) {
-                        Scaffold(
-                            topBar = {
-                                BlurredBar(topGradient = true) {
-                                    val title = detailTitle
-                                    val actions: @Composable RowScope.() -> Unit = {
-                                        if (canShowDetailPage && sonyState.supportsPowerOff) {
-                                            IconButton(onClick = { showPowerOffDialog = true }) {
-                                                Icon(
-                                                    imageVector = AppIcons.Power,
-                                                    modifier = Modifier.size(23.dp),
-                                                    contentDescription = stringResource(R.string.power_off),
-                                                )
-                                            }
-                                        }
-                                        // Connected: the gear opens a selector — System Settings (the
-                                        // former direct behaviour) or the custom headphone-box image
-                                        // dialog. With nothing connected the same button just opens the
-                                        // Bluetooth list, the one place the user can do something.
-                                        if (sonyConnected && connectedDeviceAddress.isNotBlank()) {
-                                            OverlayIconDropdownMenu(
-                                                entry = DropdownEntry(
-                                                    items = listOf(
-                                                        DropdownItem(
-                                                            text = stringResource(R.string.click_action_system_settings),
-                                                            onClick = { openSystemHeadsetSettings() },
-                                                        ),
-                                                        DropdownItem(
-                                                            text = stringResource(R.string.custom_pod_images),
-                                                            onClick = { showCustomImageDialog = true },
-                                                        ),
-                                                    ),
-                                                ),
-                                            ) {
-                                                Icon(
-                                                    imageVector = MiuixIcons.Settings,
-                                                    contentDescription = stringResource(R.string.cd_more_options),
-                                                )
-                                            }
-                                        } else {
-                                            IconButton(onClick = { openBluetoothSettings() }) {
-                                                Icon(
-                                                    imageVector = MiuixIcons.Settings,
-                                                    contentDescription = stringResource(R.string.click_action_system_settings),
-                                                )
-                                            }
-                                        }
-                                    }
-                                    if (isLandscape) {
-                                        SmallTopAppBar(
-                                            title = title,
-                                            color = Color.Transparent,
-                                            scrollBehavior = detailScrollBehavior,
-                                            actions = actions,
-                                        )
-                                    } else {
-                                        TopAppBar(
-                                            title = title,
-                                            largeTitle = title,
-                                            color = Color.Transparent,
-                                            scrollBehavior = detailScrollBehavior,
-                                            actions = actions,
-                                        )
-                                    }
-                                }
-                            },
-                        ) { padding ->
-                            BarBackdropContent(modifier = Modifier.fillMaxSize()) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .background(backgroundColor),
-                                ) {
-                                    // Always the headset page, never a separate empty state: with
-                                    // nothing connected it renders the last headset's name and image
-                                    // over empty battery/control blocks, which is the same shape as
-                                    // the first moments of a session. One layout, greyed or not.
-                                    PodDetailPage(
+        dev.sonypods.ui.components.AppearanceBackdropContent {
+            MainNavigationHost(settings, tabs, selectedTab, { tab -> returnToMain(); selectedTab = tab }) {
+                val swipeDirection = when {
+                    !settings.swipeBack.value -> NavSwipeDirection.None
+                    LocalLayoutDirection.current == LayoutDirection.Rtl -> NavSwipeDirection.RightToLeft
+                    else -> NavSwipeDirection.LeftToRight
+                }
+                NavDisplay(
+                    backStack = backStack,
+                    onBack = { closeLayer() },
+                    transition = miuixNavigationTransition(settings.navTransitionStyle.value),
+                    effects = rememberMiuixNavigationEffects(isMainNavigationWideScreen(), settings.navTransitionStyle.value),
+                ) {
+                    screenEntries(swipeDirection) { screen ->
+                        Box(Modifier.fillMaxSize().mainNavigationPageInsets()) {
+                            if (screen != Screen.Main) {
+                                LayerScreenContent(screen)
+                            } else BarBlurHost(blurBottomBar.value, false) {
+                                if (!hasAppliedDefaultTab) {
+                                    Box(
                                         modifier = Modifier
-                                            .overScrollVertical()
-                                            .nestedScroll(detailScrollBehavior.nestedScrollConnection)
-                                            .earphonePageReadiness(canShowDetailPage),
-                                        contentPadding = padding,
-                                        bottomContentPadding = earphoneBottomPadding,
-                                        podName = detailTitle,
-                                        uiState = pageState,
-                                        actions = sonyActions.copy(
-                                            onOpenMoreSettings = { openScreen(Screen.EarphoneMoreSettings) },
-                                            onOpenGestureOperations = { openScreen(Screen.EarphoneGestureOperations) },
-                                            onOpenMultipointSettings = { openScreen(Screen.EarphoneMultipointSettings) },
-                                            onOpenEqDetail = { openScreen(Screen.EarphoneEqDetail) },
-                                        ),
-                                        visibility = visibility.value,
-                                        listState = detailListState,
-                                        boxImagePath = currentEarphonePref?.boxImagePath,
-                                        boxImageRevision = currentEarphonePref?.imageRevision ?: 0L,
-                                        // Same reason as the title: no record yet is not the same as
-                                        // no image, and the placeholder must not be drawn on a guess.
-                                        imageKnown = earphonePrefsLoaded,
+                                            .fillMaxSize()
+                                            .background(backgroundColor),
                                     )
-                                    if (showSessionProgress) {
-                                        Box(
-                                            modifier = Modifier
-                                                .align(Alignment.TopCenter)
-                                                .padding(top = padding.calculateTopPadding() + 8.dp),
-                                        ) {
-                                            InfiniteProgressIndicator()
-                                        }
+                                } else {
+                                    key(mainTabsGeneration) {
+                                        MainTabsScaffold(
+                                            modifier = Modifier.fillMaxSize(),
+                                            tabs = tabs,
+                                            selectedTab = selectedTab,
+                                            onTabSelected = { selectedTab = it },
+                                            floatingBottomBar = floatingBottomBar.value,
+                                            blurBottomBar = blurBottomBar.value,
+                                            floatingBottomBarStyle = floatingBottomBarStyle.value,
+                                            blurTopBar = blurTopBar,
+                                            backgroundColor = backgroundColor,
+                                            pageBottomContentPadding = pageBottomContentPadding,
+                                            xposedService = xposedService,
+                                            bluetoothServiceResponsive = bluetoothServiceResponsive,
+                                            bluetoothEnabled = bluetoothState.enabled,
+                                            bondedDeviceCount = bluetoothState.bondedCount,
+                                            onBluetoothStatusClick = { openBluetoothSettings() },
+                                            onPairedBluetoothClick = { showEarphoneTab() },
+                                            earphoneTab = { earphoneBottomPadding ->
+                                                val detailScrollBehavior = MiuixScrollBehavior(rememberTopAppBarState())
+                                                val isLandscape =
+                                                LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+                                                // The headset is the page's subject, so its identity outlives the link — and
+                                                // outlives the process. `remember` alone only survives while this composition
+                                                // does, so the cross-launch fallback comes from the persisted per-device record:
+                                                // PodImagePrefs.upsertConnected stamps `lastConnectedAt` on every connect, so the
+                                                // newest of those is the headset the user last used.
+                                                val lastUsedPref = remember(earphonePrefs.value) {
+                                                    earphonePrefs.value.maxByOrNull { it.lastConnectedAt }
+                                                }
+                                                var lastKnownTitle by remember { mutableStateOf("") }
+                                                // Only an operable session may set or supply the title. A half-probed one reports
+                                                // the neutral placeholder until DEVICE_INFO answers, and a teardown opens exactly
+                                                // such a session for a moment — following it flashed "Sony headphones" over the
+                                                // real name, and worse, latched it as the remembered one.
+                                                if (canShowDetailPage && displayTitle.isNotEmpty()) lastKnownTitle = displayTitle
+                                                val knownTitle = displayTitle
+                                                    .takeIf { canShowDetailPage }
+                                                    .orEmpty()
+                                                    .ifEmpty { lastKnownTitle }
+                                                    .ifEmpty { lastUsedPref?.name.orEmpty() }
+                                                // The generic title is a conclusion, not a default: it means "there is no headset
+                                                // to name". Until the metadata store has been read that conclusion is not
+                                                // available, and drawing it anyway is what made the tab open on 耳机信息 and the
+                                                // placeholder image and then visibly swap both — worst of all when this is the
+                                                // startup tab, where it is the first thing on screen.
+                                                val detailTitle = knownTitle.ifEmpty {
+                                                    if (earphonePrefsLoaded) stringResource(R.string.pod_info) else ""
+                                                }
+                                                var lastKnownImageAddress by remember { mutableStateOf(connectedDeviceAddress) }
+                                                if (connectedDeviceAddress.isNotBlank()) {
+                                                    lastKnownImageAddress = connectedDeviceAddress
+                                                }
+                                                // Own the list state here so returning from a sub-page restores the scroll
+                                                // position; a new headset still starts from the top.
+                                                val detailListState = key(lastKnownImageAddress) { androidx.compose.foundation.lazy.rememberLazyListState() }
+                                                val imageLookupAddress = connectedDeviceAddress
+                                                    .ifBlank { lastKnownImageAddress }
+                                                    .ifBlank { lastUsedPref?.address.orEmpty() }
+                                                val currentEarphonePref = earphonePrefs.value.firstOrNull {
+                                                    it.address.equals(imageLookupAddress, ignoreCase = true)
+                                                }
+                                                // The headset is here and the session is not usable yet: audio is connected, the
+                                                // Tandem side is not done. That covers every real wait — a first connect, a cold
+                                                // start, the re-probe an LC3 toggle costs, and the module's own hot-reload
+                                                // self-recovery, which is a genuine re-dial even though the engine marks it
+                                                // RECOVERING so the island does not replay a connect animation.
+                                                //
+                                                // A teardown looks identical in every other field: it briefly opens a session on
+                                                // the headset's other identity, so `connected` goes true while nothing is ready.
+                                                // The audio link is what actually differs — it is going away — and it is the only
+                                                // thing here that says so.
+                                                val showSessionProgress = sonyState.audioLinkConnected && !canShowDetailPage
+                                                var showPowerOffDialog by remember { mutableStateOf(false) }
+                                                var showCustomImageDialog by remember { mutableStateOf(false) }
+                                                // What the page renders. While the control channel is unusable it is frozen on
+                                                // the last operable snapshot, because a teardown does not go straight to empty:
+                                                // the stack battery lands a single level before Tandem's L/R and case arrive, and
+                                                // a Tandem-only loss can even open a short recovery session on the other identity
+                                                // (`phase=RECOVERING` in the engine log). Following those repaints the layout two
+                                                // or three times on the way down — default → single battery → three battery — for
+                                                // a page the user cannot touch anyway. Greyed means "this is what the headset last
+                                                // told us", so hold that.
+                                                var lastReadyState by remember { mutableStateOf(sonyState) }
+                                                if (canShowDetailPage) lastReadyState = sonyState
+                                                val pageState = if (canShowDetailPage) sonyState else lastReadyState
+                                                // Losing readiness also freezes the scroll: the page swallows pointer events, so
+                                                // whatever position and collapse fraction it was left at can no longer be undone
+                                                // by the user. miuix collapses the large title into a centred small one as you
+                                                // scroll, and being stuck there while the page cannot scroll reads as a glitch.
+                                                LaunchedEffect(canShowDetailPage) {
+                                                    if (!canShowDetailPage) {
+                                                        detailScrollBehavior.state.heightOffset = 0f
+                                                        detailScrollBehavior.state.contentOffset = 0f
+                                                        runCatching { detailListState.scrollToItem(0) }
+                                                    }
+                                                }
+                                                BarBlurHost(
+                                                    bottomBarBlurEnabled = false,
+                                                    topBarBlurEnabled = blurTopBar.value,
+                                                ) {
+                                                    Scaffold(
+                                                        topBar = {
+                                                            BlurredBar(topGradient = true) {
+                                                                val title = detailTitle
+                                                                val actions: @Composable RowScope.() -> Unit = {
+                                                                    if (canShowDetailPage && sonyState.supportsPowerOff) {
+                                                                        IconButton(onClick = { showPowerOffDialog = true }) {
+                                                                            Icon(
+                                                                                imageVector = AppIcons.Power,
+                                                                                modifier = Modifier.size(23.dp),
+                                                                                contentDescription = stringResource(R.string.power_off),
+                                                                            )
+                                                                        }
+                                                                    }
+                                                                    // Connected: the gear opens a selector — System Settings (the
+                                                                    // former direct behaviour) or the custom headphone-box image
+                                                                    // dialog. With nothing connected the same button just opens the
+                                                                    // Bluetooth list, the one place the user can do something.
+                                                                    if (sonyConnected && connectedDeviceAddress.isNotBlank()) {
+                                                                        OverlayIconDropdownMenu(
+                                                                            entry = DropdownEntry(
+                                                                                items = listOf(
+                                                                                    DropdownItem(
+                                                                                        text = stringResource(R.string.click_action_system_settings),
+                                                                                        onClick = { openSystemHeadsetSettings() },
+                                                                                    ),
+                                                                                    DropdownItem(
+                                                                                        text = stringResource(R.string.custom_pod_images),
+                                                                                        onClick = { showCustomImageDialog = true },
+                                                                                    ),
+                                                                                ),
+                                                                            ),
+                                                                        ) {
+                                                                            Icon(
+                                                                                imageVector = MiuixIcons.Settings,
+                                                                                contentDescription = stringResource(R.string.cd_more_options),
+                                                                            )
+                                                                        }
+                                                                    } else {
+                                                                        IconButton(onClick = { openBluetoothSettings() }) {
+                                                                            Icon(
+                                                                                imageVector = MiuixIcons.Settings,
+                                                                                contentDescription = stringResource(R.string.click_action_system_settings),
+                                                                            )
+                                                                        }
+                                                                    }
+                                                                }
+                                                                if (isLandscape) {
+                                                                    SmallTopAppBar(
+                                                                        title = title,
+                                                                        color = Color.Transparent,
+                                                                        scrollBehavior = detailScrollBehavior,
+                                                                        isContentScrolled = detailListState.canScrollBackward,
+                                                                        visualContentOffset = dev.sonypods.ui.components.rememberLazyListTopBarOffset(detailListState, detailScrollBehavior),
+                                                                        actions = actions,
+                                                                    )
+                                                                } else {
+                                                                    TopAppBar(
+                                                                        title = title,
+                                                                        largeTitle = title,
+                                                                        color = Color.Transparent,
+                                                                        scrollBehavior = detailScrollBehavior,
+                                                                        isContentScrolled = detailListState.canScrollBackward,
+                                                                        visualContentOffset = dev.sonypods.ui.components.rememberLazyListTopBarOffset(detailListState, detailScrollBehavior),
+                                                                        actions = actions,
+                                                                    )
+                                                                }
+                                                            }
+                                                        },
+                                                    ) { padding ->
+                                                        BarBackdropContent(modifier = Modifier.fillMaxSize()) {
+                                                            Box(
+                                                                modifier = Modifier
+                                                                    .fillMaxSize()
+                                                                    .background(backgroundColor),
+                                                            ) {
+                                                                // Always the headset page, never a separate empty state: with
+                                                                // nothing connected it renders the last headset's name and image
+                                                                // over empty battery/control blocks, which is the same shape as
+                                                                // the first moments of a session. One layout, greyed or not.
+                                                                PodDetailPage(
+                                                                    modifier = Modifier
+                                                                        .topBarOverscroll(detailScrollBehavior)
+                                                                        .nestedScroll(detailScrollBehavior.nestedScrollConnection)
+                                                                        .earphonePageReadiness(canShowDetailPage),
+                                                                    contentPadding = padding,
+                                                                    bottomContentPadding = earphoneBottomPadding,
+                                                                    podName = detailTitle,
+                                                                    uiState = pageState,
+                                                                    actions = sonyActions.copy(
+                                                                        onOpenMoreSettings = { openScreen(Screen.EarphoneMoreSettings) },
+                                                                        onOpenGestureOperations = { openScreen(Screen.EarphoneGestureOperations) },
+                                                                        onOpenMultipointSettings = { openScreen(Screen.EarphoneMultipointSettings) },
+                                                                        onOpenEqDetail = { openScreen(Screen.EarphoneEqDetail) },
+                                                                    ),
+                                                                    visibility = visibility.value,
+                                                                    listState = detailListState,
+                                                                    boxImagePath = currentEarphonePref?.boxImagePath,
+                                                                    boxImageRevision = currentEarphonePref?.imageRevision ?: 0L,
+                                                                    // Same reason as the title: no record yet is not the same as
+                                                                    // no image, and the placeholder must not be drawn on a guess.
+                                                                    imageKnown = earphonePrefsLoaded,
+                                                                )
+                                                                if (showSessionProgress) {
+                                                                    Box(
+                                                                        modifier = Modifier
+                                                                            .align(Alignment.TopCenter)
+                                                                            .padding(top = padding.calculateTopPadding() + 8.dp),
+                                                                    ) {
+                                                                        InfiniteProgressIndicator()
+                                                                    }
+                                                                }
+                                                                PowerOffDialog(
+                                                                    show = showPowerOffDialog,
+                                                                    deviceName = detailTitle,
+                                                                    onDismissRequest = { showPowerOffDialog = false },
+                                                                    onConfirm = {
+                                                                        showPowerOffDialog = false
+                                                                        sonyActions.onPowerOff()
+                                                                    },
+                                                                )
+                                                                PodImageConfigDialog(
+                                                                    show = showCustomImageDialog,
+                                                                    targetAddress = connectedDeviceAddress,
+                                                                    displayName = detailTitle,
+                                                                    pref = currentEarphonePref,
+                                                                    urlHint = sonyState.modelImageUrl,
+                                                                    onDismissRequest = { showCustomImageDialog = false },
+                                                                )
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            desktopIconHidden = desktopIconHidden,
+                                            onDesktopIconHiddenChange = {
+                                                desktopIconHidden.value = it
+                                                setLauncherIconHidden(context, it)
+                                            },
+                                            logLevel = logLevel,
+                                            onLogLevelChange = { writeConfig { logLevel.value = it; ConfigManager.updateLogLevel(it) } },
+                                            islandMode = islandMode,
+                                            onIslandModeChange = { writeConfig { islandMode.value = it; ConfigManager.updateIslandMode(it) } },
+                                            islandDurationSeconds = islandDurationSeconds,
+                                            onIslandDurationSecondsChange = {
+                                                writeConfig { islandDurationSeconds.value = it; ConfigManager.updateIslandDurationSeconds(it) }
+                                            },
+                                            ancCycleModes = ancCycleModes,
+                                            onAncCycleModesChange = { writeConfig { ancCycleModes.value = it; ConfigManager.updateAncCycleModes(it) } },
+                                            startupTab = startupTab,
+                                            onStartupTabChange = {
+                                                startupTab.value = it
+                                                LegacyConfigMigrator.writeStartupTab(context, it)
+                                            },
+                                            onOpenVisibility = { openScreen(Screen.Visibility) },
+                                            appLanguage = appLanguage,
+                                            onAppLanguageChange = {
+                                                appLanguage.value = it
+                                                onAppLanguageChange(it)
+                                            },
+                                            notificationClickAction = notificationClickAction,
+                                            onNotificationClickActionChange = {
+                                                notificationClickAction.value = it
+                                                LegacyConfigMigrator.writeNotificationClickAction(context, it)
+                                            },
+                                            notificationEnabled = notificationEnabled,
+                                            onNotificationEnabledChange = {
+                                                writeConfig { notificationEnabled.value = it; ConfigManager.updateNotificationEnabled(it) }
+                                            },
+                                            popupOnConnect = popupOnConnect,
+                                            onPopupOnConnectChange = {
+                                                writeConfig { popupOnConnect.value = it; ConfigManager.updatePopupOnConnect(it) }
+                                            },
+                                            connectDialogMode = connectDialogMode,
+                                            onConnectDialogModeChange = {
+                                                writeConfig { connectDialogMode.value = it; ConfigManager.updateConnectDialogMode(it) }
+                                            },
+                                            popupAllowlist = popupAllowlist,
+                                            onPopupAllowlistChange = {
+                                                writeConfig { popupAllowlist.value = it; ConfigManager.updatePopupAllowlist(it) }
+                                            },
+                                            popupDenylist = popupDenylist,
+                                            onPopupDenylistChange = {
+                                                writeConfig { popupDenylist.value = it; ConfigManager.updatePopupDenylist(it) }
+                                            },
+                                            suppressPopupInGameOrLandscape = suppressPopupInGameOrLandscape,
+                                            onSuppressPopupInGameOrLandscapeChange = {
+                                                writeConfig {
+                                                    suppressPopupInGameOrLandscape.value = it
+                                                    ConfigManager.updateSuppressPopupInGameOrLandscape(it)
+                                                }
+                                            },
+                                            moreClickAction = moreClickAction,
+                                            onMoreClickActionChange = {
+                                                moreClickAction.value = it
+                                                LegacyConfigMigrator.writeMoreClickAction(context, it)
+                                            },
+                                            fusionMoreClickAction = fusionMoreClickAction,
+                                            onFusionMoreClickActionChange = {
+                                                writeConfig { fusionMoreClickAction.value = it; ConfigManager.updateFusionMoreClickAction(it) }
+                                            },
+                                            onOpenTandemDebug = { openScreen(Screen.TandemDebug) },
+                                            onOpenTheme = { openScreen(Screen.Theme) },
+                                            onOpenReferences = { openScreen(Screen.References) },
+                                            showRestartScopeDialog = showRestartScopeDialog,
+                                            restartingScopes = restartingScopes,
+                                            onShowRestartScopeDialog = { showRestartScopeDialog = true },
+                                            onDismissRestartScopeDialog = { showRestartScopeDialog = false },
+                                            onRestartScopes = { restartScopes(it) },
+                                        )
                                     }
-                                    PowerOffDialog(
-                                        show = showPowerOffDialog,
-                                        deviceName = detailTitle,
-                                        onDismissRequest = { showPowerOffDialog = false },
-                                        onConfirm = {
-                                            showPowerOffDialog = false
-                                            sonyActions.onPowerOff()
-                                        },
-                                    )
-                                    PodImageConfigDialog(
-                                        show = showCustomImageDialog,
-                                        targetAddress = connectedDeviceAddress,
-                                        displayName = detailTitle,
-                                        pref = currentEarphonePref,
-                                        urlHint = sonyState.modelImageUrl,
-                                        onDismissRequest = { showCustomImageDialog = false },
-                                    )
                                 }
+
                             }
                         }
                     }
-                },
-                desktopIconHidden = desktopIconHidden,
-                onDesktopIconHiddenChange = {
-                    desktopIconHidden.value = it
-                    setLauncherIconHidden(context, it)
-                },
-                logLevel = logLevel,
-                onLogLevelChange = { writeConfig { logLevel.value = it; ConfigManager.updateLogLevel(it) } },
-                islandMode = islandMode,
-                onIslandModeChange = { writeConfig { islandMode.value = it; ConfigManager.updateIslandMode(it) } },
-                islandDurationSeconds = islandDurationSeconds,
-                onIslandDurationSecondsChange = {
-                    writeConfig { islandDurationSeconds.value = it; ConfigManager.updateIslandDurationSeconds(it) }
-                },
-                ancCycleModes = ancCycleModes,
-                onAncCycleModesChange = { writeConfig { ancCycleModes.value = it; ConfigManager.updateAncCycleModes(it) } },
-                startupTab = startupTab,
-                onStartupTabChange = {
-                    startupTab.value = it
-                    LegacyConfigMigrator.writeStartupTab(context, it)
-                },
-                onOpenVisibility = { openScreen(Screen.Visibility) },
-                appLanguage = appLanguage,
-                onAppLanguageChange = {
-                    appLanguage.value = it
-                    onAppLanguageChange(it)
-                },
-                notificationClickAction = notificationClickAction,
-                onNotificationClickActionChange = {
-                    notificationClickAction.value = it
-                    LegacyConfigMigrator.writeNotificationClickAction(context, it)
-                },
-                notificationEnabled = notificationEnabled,
-                onNotificationEnabledChange = {
-                    writeConfig { notificationEnabled.value = it; ConfigManager.updateNotificationEnabled(it) }
-                },
-                popupOnConnect = popupOnConnect,
-                onPopupOnConnectChange = {
-                    writeConfig { popupOnConnect.value = it; ConfigManager.updatePopupOnConnect(it) }
-                },
-                connectDialogMode = connectDialogMode,
-                onConnectDialogModeChange = {
-                    writeConfig { connectDialogMode.value = it; ConfigManager.updateConnectDialogMode(it) }
-                },
-                popupAllowlist = popupAllowlist,
-                onPopupAllowlistChange = {
-                    writeConfig { popupAllowlist.value = it; ConfigManager.updatePopupAllowlist(it) }
-                },
-                popupDenylist = popupDenylist,
-                onPopupDenylistChange = {
-                    writeConfig { popupDenylist.value = it; ConfigManager.updatePopupDenylist(it) }
-                },
-                suppressPopupInGameOrLandscape = suppressPopupInGameOrLandscape,
-                onSuppressPopupInGameOrLandscapeChange = {
-                    writeConfig {
-                        suppressPopupInGameOrLandscape.value = it
-                        ConfigManager.updateSuppressPopupInGameOrLandscape(it)
-                    }
-                },
-                moreClickAction = moreClickAction,
-                onMoreClickActionChange = {
-                    moreClickAction.value = it
-                    LegacyConfigMigrator.writeMoreClickAction(context, it)
-                },
-                fusionMoreClickAction = fusionMoreClickAction,
-                onFusionMoreClickActionChange = {
-                    writeConfig { fusionMoreClickAction.value = it; ConfigManager.updateFusionMoreClickAction(it) }
-                },
-                onOpenTandemDebug = { openScreen(Screen.TandemDebug) },
-                onOpenTheme = { openScreen(Screen.Theme) },
-                onOpenReferences = { openScreen(Screen.References) },
-                showRestartScopeDialog = showRestartScopeDialog,
-                restartingScopes = restartingScopes,
-                onShowRestartScopeDialog = { showRestartScopeDialog = true },
-                onDismissRestartScopeDialog = { showRestartScopeDialog = false },
-                onRestartScopes = { restartScopes(it) },
-                )
-            }
-                }
-
-                PredictiveBackBackdrop(
-                    intensity = motion[0].backdropIntensity.value,
-                    visible = motion[0].backdropIntensity.value > EFFECT_VISIBILITY_THRESHOLD,
-                    modifier = Modifier.fillMaxSize(),
-                    blurEnabled = blurRootForBack,
-                )
-                BarBlurHost(
-                    bottomBarBlurEnabled = false,
-                    topBarBlurEnabled = false,
-                    captureForEffects = motion.isBoundaryEngaged(1, layers.size),
-                ) {
-                    IslandLevelHost(
-                        level = 0,
-                        layerCount = layers.size,
-                        renderScreens = renderScreens,
-                        motion = motion,
-                        maxTranslationPercent = predictiveDistance,
-                        screenContent = { LayerScreenContent(it) },
-                    )
                 }
             }
         }

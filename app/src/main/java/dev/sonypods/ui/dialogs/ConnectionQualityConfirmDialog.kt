@@ -10,8 +10,8 @@ import androidx.compose.ui.unit.dp
 import com.mercury.sonypods.R
 import dev.sonypods.protocol.ConnectionQualityMode
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import dev.sonypods.ui.components.AppTextButton as TextButton
+import dev.sonypods.ui.components.AppOverlayDialog as OverlayDialog
 
 /**
  * 切换 Bluetooth 连接质量前的确认弹窗，文案复刻官方

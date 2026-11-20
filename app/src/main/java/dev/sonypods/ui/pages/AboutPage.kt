@@ -52,24 +52,24 @@ import com.mercury.sonypods.BuildConfig
 import com.mercury.sonypods.R
 import dev.sonypods.ui.components.SectionTitle
 import dev.sonypods.ui.components.effect.BgEffectBackground
-import top.yukonga.miuix.kmp.basic.Card
+import dev.sonypods.ui.components.AppCard as Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar
+import dev.sonypods.ui.components.AppSmallTopAppBar as SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.rememberTopAppBarState
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
 import top.yukonga.miuix.kmp.blur.BlurBlendMode
 import top.yukonga.miuix.kmp.blur.BlurDefaults
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
-import top.yukonga.miuix.kmp.blur.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
+import dev.sonypods.ui.components.topBarOverscroll
 
 // ---------------------------------------------------------------------------
 // Structure copied from the miuix example app's AboutPage (example/shared/src/
@@ -86,6 +86,7 @@ fun AboutPage(
     padding: PaddingValues,
     isActive: Boolean,
     onOpenReferences: () -> Unit,
+    blurTopBar: Boolean = true,
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -125,20 +126,29 @@ fun AboutPage(
 
     var heroHeightDp by remember { mutableStateOf(280.dp) }
 
+    dev.sonypods.ui.components.BarBlurHost(false, blurTopBar) {
     Scaffold(
         topBar = {
-            SmallTopAppBar(
-                title = stringResource(R.string.about_tab),
-                scrollBehavior = topAppBarScrollBehavior,
-                color = if (collapsed) surface else Color.Transparent,
-                titleColor = MiuixTheme.colorScheme.onSurface.copy(
-                    alpha = ((scrollProgress - 0.35f) / 0.65f).coerceIn(0f, 1f),
-                ),
-            )
+            dev.sonypods.ui.components.BlurredBar(topGradient = true, visible = collapsed) {
+                SmallTopAppBar(
+                    title = stringResource(R.string.about_tab), scrollBehavior = topAppBarScrollBehavior,
+                    color = Color.Transparent,
+                    titleColor = MiuixTheme.colorScheme.onSurface.copy(alpha = ((scrollProgress - 0.35f) / 0.65f).coerceIn(0f, 1f)),
+                    backgroundAlpha = { if (collapsed) 1f else 0f },
+                    isContentScrolled = lazyListState.canScrollBackward,
+                    visualContentOffset = {
+                        val preceding = if (lazyListState.firstVisibleItemIndex > 0) {
+                            with(density) { (heroHeightDp + 52.dp + HERO_EXTRA_TOP + 126.dp).toPx() }
+                        } else 0f
+                        -preceding - lazyListState.firstVisibleItemScrollOffset + topAppBarScrollBehavior.state.overscrollOffset
+                    },
+                )
+            }
         },
     ) { innerPadding ->
         val contentTopPadding = innerPadding.calculateTopPadding()
 
+        dev.sonypods.ui.components.BarBackdropContent(Modifier.fillMaxSize()) {
         BgEffectBackground(
             dynamicBackground = isActive,
             isFullSize = true,
@@ -209,7 +219,7 @@ fun AboutPage(
                 state = lazyListState,
                 modifier = Modifier
                     .fillMaxSize()
-                    .overScrollVertical()
+                    .topBarOverscroll(topAppBarScrollBehavior)
                     .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection),
                 contentPadding = PaddingValues(
                     top = contentTopPadding,
@@ -261,6 +271,8 @@ fun AboutPage(
                 }
             }
         }
+    }
+    }
     }
 }
 

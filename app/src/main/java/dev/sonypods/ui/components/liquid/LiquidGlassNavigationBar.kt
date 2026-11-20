@@ -47,11 +47,14 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Alignment.Companion.CenterHorizontally
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.shadow.Shadow
@@ -75,6 +78,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
+import dev.sonypods.ui.components.floatingBarColor
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.NavigationItem
@@ -82,13 +86,14 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.blur
 import top.yukonga.miuix.kmp.blur.drawBackdrop
-import top.yukonga.miuix.kmp.blur.highlight.BloomStroke
-import top.yukonga.miuix.kmp.blur.highlight.Highlight
-import top.yukonga.miuix.kmp.blur.highlight.LightPosition
-import top.yukonga.miuix.kmp.blur.highlight.LightSource
+import top.yukonga.miuix.kmp.material.EdgeStroke
+import top.yukonga.miuix.kmp.material.EdgeLightSource
+import top.yukonga.miuix.kmp.material.EdgePeak
+import top.yukonga.miuix.kmp.material.drawEdgeStroke
+import androidx.compose.ui.draw.drawWithContent
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
-import top.yukonga.miuix.kmp.blur.sensor.rememberDeviceTilt
+import top.yukonga.miuix.kmp.material.sensor.rememberDeviceTilt
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.PI
@@ -107,24 +112,13 @@ private val LocalIosTabScale = staticCompositionLocalOf { { 1f } }
 // 76dp being miuix's floating-item minimum width.
 private val IosTabMaxTabWidth = 76.dp
 
-private val iosIndicatorSpecular: Highlight = Highlight(
+private val iosIndicatorSpecular: EdgeStroke = EdgeStroke(
     width = 1.dp,
-    alpha = 1f,
-    style = BloomStroke(
-        color = Color.White.copy(alpha = 0.12f),
-        innerBlurRadius = 2.0.dp,
-        primaryLight = LightSource(
-            position = LightPosition(0.5f, -0.3f, -0.05f),
-            color = Color.White,
-            intensity = 1f,
-        ),
-        secondaryLight = LightSource(
-            position = LightPosition(0.5f, 0.8f, -0.5f),
-            color = Color.White,
-            intensity = 0.4f,
-        ),
-        dualPeak = true,
-    ),
+    bevel = 2.dp,
+    color = Color.White.copy(alpha = 0.12f),
+    primary = EdgeLightSource(0.5f, -0.3f, -0.05f, color = Color.White, intensity = 1f),
+    secondary = EdgeLightSource(0.5f, 0.8f, -0.5f, color = Color.White, intensity = 0.4f),
+    peak = EdgePeak.Dual,
 )
 
 // Mirrors HighlightStyle.kt's LIGHT_REF — keep in sync.
@@ -169,29 +163,51 @@ private fun rememberQuantizedGravityAngle(): State<Float> {
  */
 @Composable
 private fun rememberGravityRotatedHighlight(
-    base: Highlight,
+    base: EdgeStroke,
     extraDegrees: Float,
-): State<Highlight> {
+): State<EdgeStroke> {
     val gravityAngle = rememberQuantizedGravityAngle()
     return remember(gravityAngle, base, extraDegrees) {
         derivedStateOf {
-            val baseStyle = base.style as BloomStroke
-            val basePrimary = baseStyle.primaryLight
+            val basePrimary = base.primary
             val rad = gravityAngle.value + (extraDegrees * PI / 180.0).toFloat()
             base.copy(
-                style = baseStyle.copy(
-                    primaryLight = basePrimary.copy(
-                        position = LightPosition(
-                            x = LIGHT_REF_X + cos(rad),
-                            y = LIGHT_REF_Y + sin(rad),
-                            z = basePrimary.position.z,
-                        ),
-                    ),
+                primary = basePrimary.copy(
+                    x = LIGHT_REF_X + cos(rad),
+                    y = LIGHT_REF_Y + sin(rad),
                 ),
             )
         }
     }
 }
+
+/** The shared container material for iOS navigation and the payment device islands. */
+@Composable
+internal fun Modifier.iosGlassSurface(backdrop: LayerBackdrop?, shape: Shape = CircleShape,
+    layerBlock: GraphicsLayerScope.() -> Unit = {}): Modifier {
+    val surface = floatingBarColor()
+    val highlight = rememberGravityRotatedHighlight(iosIndicatorSpecular, extraDegrees = -45f)
+    return if (backdrop != null) drawBackdrop(
+        backdrop = backdrop, shape = { shape }, effects = {
+            padding = maxOf(padding, 40.dp.toPx())
+            vibrancy()
+            blur(4.dp.toPx(), 4.dp.toPx())
+            lens(refractionHeight = 24.dp.toPx(), refractionAmount = 24.dp.toPx())
+        }, layerBlock = layerBlock,
+        onDrawSurface = { drawRect(surface.copy(alpha = .4f)) },
+    ).drawWithContent {
+        drawContent()
+        drawEdgeStroke(shape, highlight.value, alpha = .75f)
+    } else background(surface, shape)
+}
+
+/** Navigation and its trailing action share the same material, rim and elevation. */
+@Composable
+internal fun Modifier.iosNavigationSurface(backdrop: LayerBackdrop?, shape: Shape = CircleShape,
+    layerBlock: GraphicsLayerScope.() -> Unit = {}): Modifier = dropShadow(shape,
+    Shadow(radius = 10.dp, color = Color.Black,
+        alpha = if (MiuixTheme.colorScheme.background.luminance() < .5f) .2f else .1f))
+    .iosGlassSurface(backdrop, shape, layerBlock)
 
 /**
  * iOS-style liquid-glass tab bar: a floating pill with a draggable pill indicator,
@@ -206,6 +222,7 @@ internal fun IosLiquidGlassNavigationBar(
     onItemClick: (Int) -> Unit,
     backdrop: LayerBackdrop?,
     modifier: Modifier = Modifier,
+    includeOuterPadding: Boolean = true,
 ) {
     // The app theme follows themeMode, not just the system setting — resolve dark from the
     // active color scheme so the glass tints match the page behind the bar.
@@ -214,7 +231,7 @@ internal fun IosLiquidGlassNavigationBar(
     val pillShape = remember { CircleShape }
     val accentColor = MiuixTheme.colorScheme.primary
     val tabContentColor = MiuixTheme.colorScheme.onSurface
-    val surfaceContainer = MiuixTheme.colorScheme.surfaceContainer
+    val surfaceContainer = floatingBarColor()
     val containerColor = if (isBlurActive) surfaceContainer.copy(alpha = 0.4f) else surfaceContainer
 
     val tabsBackdrop = rememberLayerBackdrop()
@@ -228,15 +245,14 @@ internal fun IosLiquidGlassNavigationBar(
 
     val offsetAnimation = remember { Animatable(0f) }
     val rubberBandPx = with(density) { 4.dp.toPx() }
-    val panelOffset by remember(rubberBandPx) {
-        derivedStateOf {
-            if (totalWidthPx == 0f) {
-                0f
-            } else {
-                val fraction = (offsetAnimation.value / totalWidthPx).coerceIn(-1f, 1f)
-                rubberBandPx * fraction.sign * EaseOut.transform(abs(fraction))
-            }
-        }
+    // Read the source states directly in layer/draw callbacks. Reading a newly
+    // changed derivedStateOf here can synchronously re-enter layer updates in
+    // Compose 1.12 and overwrite its shared GraphicsLayerScope with another
+    // node's size/clip (e.g. the notice button after returning to login).
+    fun panelOffset(): Float {
+        if (totalWidthPx == 0f) return 0f
+        val fraction = (offsetAnimation.value / totalWidthPx).coerceIn(-1f, 1f)
+        return rubberBandPx * fraction.sign * EaseOut.transform(abs(fraction))
     }
 
     var currentIndex by remember { mutableIntStateOf(selectedIndex) }
@@ -318,9 +334,9 @@ internal fun IosLiquidGlassNavigationBar(
             position = { layerSize, _ ->
                 Offset(
                     x = if (isLtr) {
-                        (dampedDrag.value + 0.5f) * tabWidthPx + panelOffset
+                        (dampedDrag.value + 0.5f) * tabWidthPx + panelOffset()
                     } else {
-                        layerSize.width - (dampedDrag.value + 0.5f) * tabWidthPx + panelOffset
+                        layerSize.width - (dampedDrag.value + 0.5f) * tabWidthPx + panelOffset()
                     },
                     y = layerSize.height / 2f,
                 )
@@ -329,7 +345,6 @@ internal fun IosLiquidGlassNavigationBar(
     }
 
     // Read .value only inside highlight lambdas (draw phase), never in composition.
-    val baseHighlight = rememberGravityRotatedHighlight(iosIndicatorSpecular, extraDegrees = -45f)
     val pillHighlight = rememberGravityRotatedHighlight(iosIndicatorSpecular, extraDegrees = 90f)
 
     val combinedBackdrop = backdrop?.let { rememberCombinedBackdrop(it, tabsBackdrop) }
@@ -390,11 +405,12 @@ internal fun IosLiquidGlassNavigationBar(
         }
     }
 
-    Column(modifier = modifier.fillMaxWidth()) {
+    Column(modifier = modifier.then(if (includeOuterPadding) Modifier.fillMaxWidth() else Modifier)) {
         Box(
             modifier = Modifier
                 .align(Alignment.CenterHorizontally)
-                .padding(bottom = bottomPaddingValue, start = 24.dp, end = 24.dp)
+                .padding(bottom = if (includeOuterPadding) bottomPaddingValue else 0.dp,
+                    start = if (includeOuterPadding) 24.dp else 0.dp, end = if (includeOuterPadding) 24.dp else 0.dp)
                 .widthIn(max = IosTabMaxTabWidth * tabsCount + 8.dp)
                 .fillMaxWidth(),
             contentAlignment = Alignment.CenterStart,
@@ -408,48 +424,13 @@ internal fun IosLiquidGlassNavigationBar(
                             val contentWidthPx = totalWidthPx - with(density) { 8.dp.toPx() }
                             tabWidthPx = (contentWidthPx / tabsCount).coerceAtLeast(0f)
                         }
-                        .graphicsLayer { translationX = panelOffset }
-                        .dropShadow(
-                            shape = pillShape,
-                            shadow = Shadow(
-                                radius = 10.dp,
-                                color = Color.Black,
-                                // Lighter in light theme to avoid a visible gray fringe.
-                                alpha = if (isDark) 0.2f else 0.1f,
-                            ),
-                        )
-                        .then(
-                            if (backdrop != null) {
-                                Modifier.drawBackdrop(
-                                    backdrop = backdrop,
-                                    shape = { pillShape },
-                                    effects = {
-                                        // 24dp lens refraction + 16dp press-scale reach, raised before blur() reads it.
-                                        padding = maxOf(padding, 40.dp.toPx())
-                                        vibrancy()
-                                        blur(
-                                            4.dp.toPx(),
-                                            4.dp.toPx(),
-                                        )
-                                        lens(
-                                            refractionHeight = 24.dp.toPx(),
-                                            refractionAmount = 24.dp.toPx(),
-                                        )
-                                    },
-                                    highlight = { baseHighlight.value.copy(alpha = 0.75f) },
-                                    layerBlock = {
-                                        val width = size.width.coerceAtLeast(1f)
-                                        val s = lerp(1f, 1f + 16.dp.toPx() / width, dampedDrag.pressProgress)
-                                        scaleX = s
-                                        scaleY = s
-                                    },
-                                    onDrawSurface = { drawRect(containerColor) },
-                                )
-                            } else {
-                                Modifier
-                                    .background(containerColor, pillShape)
-                            },
-                        )
+                        .graphicsLayer { translationX = panelOffset() }
+                        .iosNavigationSurface(backdrop, pillShape) {
+                            val width = size.width.coerceAtLeast(1f)
+                            val s = lerp(1f, 1f + 16.dp.toPx() / width, dampedDrag.pressProgress)
+                            scaleX = s
+                            scaleY = s
+                        }
                         .then(
                             if (isBlurActive) {
                                 interactiveHighlight.modifier.then(interactiveHighlight.gestureModifier)
@@ -459,6 +440,7 @@ internal fun IosLiquidGlassNavigationBar(
                         )
                         .then(dampedDrag.modifier)
                         .height(64.dp)
+                        .testTag("ios-floating-capsule")
                         .padding(4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     content = tabsContent,
@@ -475,7 +457,7 @@ internal fun IosLiquidGlassNavigationBar(
                             .clearAndSetSemantics {}
                             .alpha(0f)
                             .layerBackdrop(tabsBackdrop)
-                            .graphicsLayer { translationX = panelOffset }
+                            .graphicsLayer { translationX = panelOffset() }
                             .drawBackdrop(
                                 backdrop = backdrop,
                                 shape = { pillShape },
@@ -507,7 +489,7 @@ internal fun IosLiquidGlassNavigationBar(
                             .graphicsLayer {
                                 val singleTabWidth = tabWidthPx
                                 val progressOffset = dampedDrag.value * singleTabWidth
-                                translationX = if (isLtr) progressOffset + panelOffset else -progressOffset + panelOffset
+                                translationX = if (isLtr) progressOffset + panelOffset() else -progressOffset + panelOffset()
                             }
                             .drawBackdrop(
                                 backdrop = combinedBackdrop,
@@ -521,7 +503,6 @@ internal fun IosLiquidGlassNavigationBar(
                                         chromaticAberration = 0.5f,
                                     )
                                 },
-                                highlight = { pillHighlight.value.copy(alpha = dampedDrag.pressProgress) },
                                 layerBlock = {
                                     scaleX = dampedDrag.scaleX
                                     scaleY = dampedDrag.scaleY
@@ -538,6 +519,10 @@ internal fun IosLiquidGlassNavigationBar(
                                     drawRect(Color.Black.copy(alpha = 0.03f * progress))
                                 },
                             )
+                            .drawWithContent {
+                                drawContent()
+                                drawEdgeStroke(pillShape, pillHighlight.value, alpha = dampedDrag.pressProgress)
+                            }
                             .innerShadow(shape = pillShape) {
                                 InnerShadow(
                                     radius = 8.dp * dampedDrag.pressProgress,
@@ -554,7 +539,7 @@ internal fun IosLiquidGlassNavigationBar(
                             .padding(horizontal = 4.dp)
                             .graphicsLayer {
                                 val progressOffset = dampedDrag.value * tabWidthPx
-                                translationX = if (isLtr) progressOffset + panelOffset else -progressOffset + panelOffset
+                                translationX = if (isLtr) progressOffset + panelOffset() else -progressOffset + panelOffset()
                             }
                             .clip(pillShape)
                             .background(accentColor.copy(alpha = 0.15f), pillShape)

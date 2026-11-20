@@ -48,6 +48,7 @@ if (signingProperties.all { providers.gradleProperty(it).isPresent }) {
 android {
     namespace = "com.mercury.sonypods"
     compileSdk = 37
+    compileSdkMinor = 2
 
     defaultConfig {
         applicationId = "com.mercury.sonypods"
@@ -80,6 +81,13 @@ android {
                 "proguard-rules.pro"
             )
         }
+    }
+
+    testOptions { unitTests.isIncludeAndroidResources = true }
+
+    lint {
+        // Match the compilation JDK even when Gradle runs on an older JVM.
+        toolchain.languageVersion.set(JavaLanguageVersion.of(22))
     }
 
     dependenciesInfo.includeInApk = false
@@ -273,7 +281,7 @@ fun String.xmlEscape(): String =
 android {
     sourceSets {
         getByName("main") {
-            res.srcDir(developerProfileResDir)
+            res.directories.add(developerProfileResDir.path)
         }
     }
 }
@@ -311,6 +319,8 @@ dependencies {
     implementation(libs.compose.ui.tooling.preview)
     debugImplementation(libs.compose.ui.tooling)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.lifecycle.runtime.compose)
+    implementation(libs.coroutines.android)
 
     // MIUIX
     implementation(libs.miuix)
@@ -318,9 +328,15 @@ dependencies {
     implementation(libs.miuix.icons)
     implementation(libs.miuix.blur)
     implementation(libs.miuix.nav)
+    implementation(libs.miuix.glass)
+    implementation(libs.miuix.glass.icons)
+    implementation(libs.miuix.material)
 
     // HyperOS Focus Island API
     implementation(libs.focus.api)
 
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.compose.ui.test.junit4)
+    debugImplementation(libs.compose.ui.test.manifest)
 }

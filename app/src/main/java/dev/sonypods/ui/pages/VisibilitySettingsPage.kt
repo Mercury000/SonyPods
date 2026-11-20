@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -11,9 +13,9 @@ import androidx.compose.ui.unit.dp
 import com.mercury.sonypods.R
 import dev.sonypods.config.CardLocation
 import dev.sonypods.config.VisibilityConfig
-import top.yukonga.miuix.kmp.basic.Card
+import dev.sonypods.ui.components.AppCard as Card
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
+import dev.sonypods.ui.components.RestorableDropdownPreference as OverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 
 /**
@@ -29,6 +31,7 @@ fun VisibilitySettingsPage(
     contentPadding: PaddingValues = PaddingValues(0.dp),
     visibility: VisibilityConfig = VisibilityConfig(),
     onVisibilityChange: (VisibilityConfig) -> Unit = {},
+    listState: LazyListState = rememberLazyListState(),
 ) {
     val sectionTitleInsideMargin = PaddingValues(start = 14.dp, top = 14.dp, end = 28.dp, bottom = 6.dp)
     val locations = CardLocation.entries
@@ -54,6 +57,7 @@ fun VisibilitySettingsPage(
     }
 
     LazyColumn(
+        state = listState,
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             top = contentPadding.calculateTopPadding() + 12.dp,

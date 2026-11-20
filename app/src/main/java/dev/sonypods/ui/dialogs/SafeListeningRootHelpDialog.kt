@@ -11,8 +11,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import dev.sonypods.ui.components.AppTextButton as TextButton
+import dev.sonypods.ui.components.AppOverlayDialog as OverlayDialog
 
 /** Explains why the sound-pressure readout needs root: the measurement switch
  * belongs to Sound Connect and the headphones cannot be asked for its state. */

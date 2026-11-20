@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,11 +44,11 @@ import dev.sonypods.protocol.GestureNoiseControlMode
 import dev.sonypods.protocol.QuickAccessServiceCatalog
 import dev.sonypods.ui.SonyDetailActions
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
+import dev.sonypods.ui.components.AppCard as Card
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
+import dev.sonypods.ui.components.AppTextButton as TextButton
+import dev.sonypods.ui.components.RestorableDropdownPreference as OverlayDropdownPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.foundation.lazy.LazyColumn
 
@@ -63,6 +65,7 @@ internal fun GestureOperationsPage(
     uiState: SonyStateSnapshot,
     actions: SonyDetailActions,
     visibility: VisibilityConfig,
+    listState: LazyListState = rememberLazyListState(),
 ) {
     val keys = uiState.gestureOperationKeys
     val hasAmbientControl = keys.any { key ->
@@ -83,6 +86,7 @@ internal fun GestureOperationsPage(
     }
 
     LazyColumn(
+        state = listState,
         modifier = modifier,
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(12.dp),

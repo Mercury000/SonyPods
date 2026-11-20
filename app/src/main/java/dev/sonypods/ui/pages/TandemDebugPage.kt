@@ -25,13 +25,18 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.allCaps
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -43,6 +48,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mercury.sonypods.R
@@ -52,9 +58,9 @@ import dev.sonypods.data.DebugLogKind
 import dev.sonypods.data.SonyHeadphoneRepository
 import kotlinx.coroutines.flow.distinctUntilChanged
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
+import dev.sonypods.ui.components.AppCard as Card
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
+import dev.sonypods.ui.components.AppTextButton as TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -67,12 +73,12 @@ fun TandemDebugPage(
     contentPadding: PaddingValues = PaddingValues(0.dp),
     clearRequest: Int = 0,
     paused: Boolean = false,
+    listState: LazyListState = rememberLazyListState(),
 ) {
     val context = LocalContext.current
     val repository = remember { SonyHeadphoneRepository.getInstance(context.applicationContext) }
     val debugLogs by repository.debugLogs.collectAsState()
-    val listState = rememberLazyListState()
-    var hexInput by remember { mutableStateOf("") }
+    val hexInput = remember { TextFieldState() }
     // Local "clear": hide log entries produced before the last clear request.
     var hiddenCount by remember { mutableIntStateOf(0) }
 
@@ -169,17 +175,16 @@ fun TandemDebugPage(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             HexInputField(
-                value = hexInput,
-                onValueChange = { hexInput = it.uppercase() },
+                state = hexInput,
                 modifier = Modifier.weight(1f),
             )
             TextButton(
                 text = stringResource(R.string.dbg_send),
                 onClick = {
                     SonyBridge.sendCommand(context, SonyBridge.CMD_DEBUG_RAW) {
-                        putExtra(SonyBridge.EXTRA_STRING, hexInput)
+                        putExtra(SonyBridge.EXTRA_STRING, hexInput.text.toString())
                     }
-                    hexInput = ""
+                    hexInput.edit { replace(0, length, "") }
                 },
                 colors = ButtonDefaults.textButtonColorsPrimary(),
             )
@@ -245,13 +250,12 @@ private fun directionColor(kind: DebugLogKind): Color = when (kind) {
 
 @Composable
 private fun HexInputField(
-    value: String,
-    onValueChange: (String) -> Unit,
+    state: TextFieldState,
     modifier: Modifier = Modifier,
 ) {
     BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
+        state = state,
+        inputTransformation = InputTransformation.allCaps(Locale("und")),
         modifier = modifier
             .heightIn(min = 44.dp)
             .background(MiuixTheme.colorScheme.secondaryContainer, RoundedCornerShape(12.dp))
@@ -261,10 +265,10 @@ private fun HexInputField(
             fontSize = 14.sp,
             fontFamily = FontFamily.Monospace,
         ),
-        singleLine = true,
-        decorationBox = { innerTextField ->
+        lineLimits = TextFieldLineLimits.SingleLine,
+        decorator = TextFieldDecorator { innerTextField ->
             Box(contentAlignment = Alignment.CenterStart) {
-                if (value.isEmpty()) {
+                if (state.text.isEmpty()) {
                     Text(
                         text = stringResource(R.string.dbg_hex),
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,

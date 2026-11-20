@@ -1,9 +1,10 @@
+// Copyright 2025, compose-miuix-ui contributors
+// SPDX-License-Identifier: Apache-2.0
+
 package dev.sonypods.ui
 
-import androidx.compose.animation.core.EaseInOut
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.pager.PagerState
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -12,8 +13,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
-import kotlin.math.abs
+import top.yukonga.miuix.kmp.utils.springAnimateToPage
 
+@Stable
 internal class MainTabsPagerState(
     val pagerState: PagerState,
     private val coroutineScope: CoroutineScope,
@@ -26,26 +28,29 @@ internal class MainTabsPagerState(
 
     private var navJob: Job? = null
 
+    fun snapToPage(targetPage: Int) {
+        navJob?.cancel()
+        navJob = null
+        selectedPage = targetPage
+        isNavigating = false
+        if (pagerState.currentPage != targetPage || pagerState.currentPageOffsetFraction != 0f ||
+            pagerState.isScrollInProgress) {
+            pagerState.requestScrollToPage(targetPage)
+        }
+    }
+
     fun animateToPage(targetPage: Int) {
+        if (targetPage !in 0 until pagerState.pageCount) return
         if (targetPage == selectedPage) return
 
         navJob?.cancel()
         selectedPage = targetPage
         isNavigating = true
 
-        val layoutInfo = pagerState.layoutInfo
-        val pageSize = layoutInfo.pageSize + layoutInfo.pageSpacing
-        val distanceInPages = targetPage - pagerState.currentPage - pagerState.currentPageOffsetFraction
-        val scrollPixels = distanceInPages * pageSize
-        val duration = 100 * abs(targetPage - pagerState.currentPage).coerceAtLeast(2) + 100
-
         navJob = coroutineScope.launch {
             val currentJob = coroutineContext.job
             try {
-                pagerState.animateScrollBy(
-                    value = scrollPixels,
-                    animationSpec = tween(easing = EaseInOut, durationMillis = duration),
-                )
+                pagerState.springAnimateToPage(targetPage)
             } finally {
                 if (navJob == currentJob) {
                     isNavigating = false

@@ -19,6 +19,7 @@ internal fun AboutTabPage(
     isActive: Boolean,
     pageBottomContentPadding: Dp,
     onOpenReferences: () -> Unit,
+    blurTopBar: Boolean,
 ) {
     val backgroundColor = MiuixTheme.colorScheme.background
     Box(
@@ -30,6 +31,7 @@ internal fun AboutTabPage(
             padding = PaddingValues(bottom = pageBottomContentPadding),
             isActive = isActive,
             onOpenReferences = onOpenReferences,
+            blurTopBar = blurTopBar,
         )
     }
 }

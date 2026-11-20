@@ -22,6 +22,7 @@ import androidx.core.content.ContextCompat
 import dev.sonypods.config.LegacyConfigMigrator
 import dev.sonypods.ui.App
 import dev.sonypods.ui.AppLocale
+import dev.sonypods.ui.rememberThemeSettings
 import dev.sonypods.utils.miuiStrongToast.data.SonyPodsAction
 
 class MainActivity : ComponentActivity() {
@@ -73,17 +74,10 @@ class MainActivity : ComponentActivity() {
             val effectiveConfig = latestConfig.value ?: LocalConfiguration.current
             CompositionLocalProvider(LocalConfiguration provides effectiveConfig) {
                 val prefs = remember { getSharedPreferences(LegacyConfigMigrator.UI_PREFS_NAME, Context.MODE_PRIVATE) }
-                val themeMode = remember { mutableStateOf(prefs.getInt("theme_mode", 0)) }
-                val accentMode = remember { mutableStateOf(prefs.getInt("accent_mode", 0)) }
-                val floatingBottomBar = remember { mutableStateOf(prefs.getBoolean("floating_bottom_bar", false)) }
-                val floatingBottomBarStyle = remember { mutableStateOf(prefs.getInt("floating_bottom_bar_style", 0)) }
-                val blurBottomBar = remember { mutableStateOf(prefs.getBoolean("blur_bottom_bar", false)) }
-                val blurTopBar = remember { mutableStateOf(prefs.getBoolean("blur_top_bar", false)) }
-                val predictiveBack = remember { mutableStateOf(prefs.getBoolean("predictive_back", true)) }
-                val predictiveBackDistance = remember { mutableStateOf(prefs.getInt("predictive_back_distance", 50)) }
+                val settings = rememberThemeSettings(prefs)
                 val appLanguage = remember { mutableStateOf(prefs.getInt("app_language", AppLocale.SYSTEM)) }
                 val systemDark = isSystemInDarkTheme()
-                val darkMode = when (themeMode.value) {
+                val darkMode = when (settings.themeMode.value) {
                     1 -> false
                     2 -> true
                     else -> systemDark
@@ -101,46 +95,7 @@ class MainActivity : ComponentActivity() {
                 }
 
                 App(
-                    themeMode = themeMode,
-                    onThemeModeChange = {
-                        themeMode.value = it
-                        prefs.edit().putInt("theme_mode", it).apply()
-                    },
-                    accentMode = accentMode,
-                    onAccentModeChange = {
-                        accentMode.value = it
-                        prefs.edit().putInt("accent_mode", it).apply()
-                    },
-                    floatingBottomBar = floatingBottomBar,
-                    onFloatingBottomBarChange = {
-                        floatingBottomBar.value = it
-                        prefs.edit().putBoolean("floating_bottom_bar", it).apply()
-                    },
-                    floatingBottomBarStyle = floatingBottomBarStyle,
-                    onFloatingBottomBarStyleChange = {
-                        floatingBottomBarStyle.value = it
-                        prefs.edit().putInt("floating_bottom_bar_style", it).apply()
-                    },
-                    blurBottomBar = blurBottomBar,
-                    onBlurBottomBarChange = {
-                        blurBottomBar.value = it
-                        prefs.edit().putBoolean("blur_bottom_bar", it).apply()
-                    },
-                    blurTopBar = blurTopBar,
-                    onBlurTopBarChange = {
-                        blurTopBar.value = it
-                        prefs.edit().putBoolean("blur_top_bar", it).apply()
-                    },
-                    predictiveBack = predictiveBack,
-                    onPredictiveBackChange = {
-                        predictiveBack.value = it
-                        prefs.edit().putBoolean("predictive_back", it).apply()
-                    },
-                    predictiveBackDistance = predictiveBackDistance,
-                    onPredictiveBackDistanceChange = {
-                        predictiveBackDistance.value = it
-                        prefs.edit().putInt("predictive_back_distance", it).apply()
-                    },
+                    settings = settings,
                     appLanguage = appLanguage,
                     onAppLanguageChange = {
                         appLanguage.value = it

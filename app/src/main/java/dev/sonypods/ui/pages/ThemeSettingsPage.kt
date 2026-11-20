@@ -1,62 +1,65 @@
 package dev.sonypods.ui.pages
 
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.platform.testTag
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.mercury.sonypods.R
 import top.yukonga.miuix.kmp.basic.Card
-import kotlin.math.roundToInt
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
-import top.yukonga.miuix.kmp.preference.SliderPreference
+import dev.sonypods.ui.components.RestorableDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
+
+private val NavTransitionStyleOptions = listOf("Miuix", "AOSP")
 
 @Composable
 fun ThemeSettingsPage(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
-    themeMode: MutableState<Int> = mutableStateOf(0),
-    onThemeModeChange: (Int) -> Unit = {},
-    accentMode: MutableState<Int> = mutableStateOf(0),
-    onAccentModeChange: (Int) -> Unit = {},
-    floatingBottomBar: MutableState<Boolean> = mutableStateOf(false),
+    themeMode: State<Int> = mutableStateOf(0),
+    accentMode: State<Int> = mutableStateOf(0),
+    onThemeSelectionChange: (Int) -> Unit = {},
+    floatingBottomBar: State<Boolean> = mutableStateOf(false),
     onFloatingBottomBarChange: (Boolean) -> Unit = {},
-    blurBottomBar: MutableState<Boolean> = mutableStateOf(false),
+    blurBottomBar: State<Boolean> = mutableStateOf(false),
     onBlurBottomBarChange: (Boolean) -> Unit = {},
-    floatingBottomBarStyle: MutableState<Int> = mutableStateOf(0),
+    floatingBottomBarStyle: State<Int> = mutableStateOf(0),
     onFloatingBottomBarStyleChange: (Int) -> Unit = {},
-    blurTopBar: MutableState<Boolean> = mutableStateOf(false),
+    blurTopBar: State<Boolean> = mutableStateOf(false),
     onBlurTopBarChange: (Boolean) -> Unit = {},
-    predictiveBack: MutableState<Boolean> = mutableStateOf(true),
-    onPredictiveBackChange: (Boolean) -> Unit = {},
-    predictiveBackDistance: MutableState<Int> = mutableStateOf(50),
-    onPredictiveBackDistanceChange: (Int) -> Unit = {},
+    glassStyle: State<Boolean> = mutableStateOf(false),
+    onGlassStyleChange: (Boolean) -> Unit = {},
+    swipeBack: State<Boolean> = mutableStateOf(false),
+    onSwipeBackChange: (Boolean) -> Unit = {},
+    navTransitionStyle: State<Int> = mutableStateOf(0),
+    onNavTransitionStyleChange: (Int) -> Unit = {},
+    listState: LazyListState = rememberLazyListState(),
 ) {
     val themeOptions = listOf(
         stringResource(R.string.theme_follow_system),
         stringResource(R.string.theme_light),
         stringResource(R.string.theme_dark),
-    )
-    val accentOptions = listOf(
-        stringResource(R.string.color_default),
-        stringResource(R.string.color_monet),
+        stringResource(R.string.theme_monet_system),
+        stringResource(R.string.theme_monet_light),
+        stringResource(R.string.theme_monet_dark),
     )
 
     val floatingStyleOptions = listOf(
         stringResource(R.string.floating_bottom_bar_style_default),
         stringResource(R.string.floating_bottom_bar_style_ios),
+        stringResource(R.string.floating_bottom_bar_style_glass),
     )
 
     LazyColumn(
-        modifier = modifier.fillMaxSize(),
+        state = listState,
+        modifier = modifier.fillMaxSize().testTag("theme-page-list"),
         contentPadding = PaddingValues(
             top = contentPadding.calculateTopPadding() + 12.dp,
             bottom = contentPadding.calculateBottomPadding() + 12.dp,
@@ -65,72 +68,58 @@ fun ThemeSettingsPage(
         ),
     ) {
         item {
-            Card {
-                OverlayDropdownPreference(
-                    title = stringResource(R.string.theme_title),
-                    items = themeOptions,
-                    selectedIndex = themeMode.value.coerceIn(themeOptions.indices),
-                    onSelectedIndexChange = { onThemeModeChange(it) },
-                )
-                OverlayDropdownPreference(
-                    title = stringResource(R.string.theme_color),
-                    summary = stringResource(R.string.theme_color_summary),
-                    items = accentOptions,
-                    selectedIndex = accentMode.value.coerceIn(accentOptions.indices),
-                    onSelectedIndexChange = { onAccentModeChange(it) },
-                )
-                SwitchPreference(
-                    title = stringResource(R.string.floating_bottom_bar),
-                    summary = stringResource(R.string.floating_bottom_bar_summary),
-                    checked = floatingBottomBar.value,
-                    onCheckedChange = { onFloatingBottomBarChange(it) },
-                )
-                if (floatingBottomBar.value) {
-                    OverlayDropdownPreference(
-                        title = stringResource(R.string.floating_bottom_bar_style),
-                        items = floatingStyleOptions,
-                        selectedIndex = floatingBottomBarStyle.value.coerceIn(floatingStyleOptions.indices),
-                        onSelectedIndexChange = { onFloatingBottomBarStyleChange(it) },
+            // Keep the existing empty space outside the card, while allowing a short
+            // settings page to scroll beneath the header (the demo's About body does this too).
+            Box {
+                // fillParentMaxHeight excludes LazyColumn content padding; add it back
+                // outside the sizing modifier so the body occupies the whole viewport.
+                Spacer(Modifier.padding(bottom = contentPadding.calculateTopPadding() +
+                    contentPadding.calculateBottomPadding() + 24.dp).fillParentMaxHeight())
+                Card {
+                    RestorableDropdownPreference(
+                        title = stringResource(R.string.theme_mode_title),
+                        items = themeOptions,
+                        selectedIndex = themeMode.value.coerceIn(0, 2) + accentMode.value.coerceIn(0, 1) * 3,
+                        onSelectedIndexChange = onThemeSelectionChange,
                     )
-                }
-                SwitchPreference(
-                    title = stringResource(R.string.blur_bottom_bar),
-                    summary = stringResource(R.string.blur_bottom_bar_summary),
-                    checked = blurBottomBar.value,
-                    onCheckedChange = { onBlurBottomBarChange(it) },
-                )
-                SwitchPreference(
-                    title = stringResource(R.string.blur_top_bar),
-                    summary = stringResource(R.string.blur_top_bar_summary),
-                    checked = blurTopBar.value,
-                    onCheckedChange = { onBlurTopBarChange(it) },
-                )
-                SwitchPreference(
-                    title = stringResource(R.string.predictive_back),
-                    summary = stringResource(R.string.predictive_back_summary),
-                    checked = predictiveBack.value,
-                    onCheckedChange = { onPredictiveBackChange(it) },
-                )
-                if (predictiveBack.value) {
-                    // Live-dragged slider like the reference: 0..100 in 5% steps with the
-                    // quarter key points, the percentage shown at the end, committed on
-                    // release. No leading icon (the rest of this page has none either).
-                    var sliderValue by remember(predictiveBackDistance.value) {
-                        mutableStateOf(predictiveBackDistance.value.toFloat())
+                    SwitchPreference(
+                        title = stringResource(R.string.floating_bottom_bar),
+                        checked = floatingBottomBar.value,
+                        onCheckedChange = { onFloatingBottomBarChange(it) },
+                    )
+                    AnimatedVisibility(visible = floatingBottomBar.value) {
+                        RestorableDropdownPreference(
+                            title = stringResource(R.string.floating_bottom_bar_style),
+                            items = floatingStyleOptions,
+                            selectedIndex = floatingBottomBarStyle.value.coerceIn(floatingStyleOptions.indices),
+                            onSelectedIndexChange = { onFloatingBottomBarStyleChange(it) },
+                        )
                     }
-                    SliderPreference(
-                        value = sliderValue,
-                        onValueChange = { sliderValue = it },
-                        title = stringResource(R.string.predictive_back_distance),
-                        summary = stringResource(R.string.predictive_back_distance_summary),
-                        valueText = "${sliderValue.roundToInt()}%",
-                        valueRange = 0f..100f,
-                        steps = 19,
-                        showKeyPoints = true,
-                        keyPoints = listOf(0f, 25f, 50f, 75f, 100f),
-                        onValueChangeFinished = {
-                            onPredictiveBackDistanceChange(sliderValue.roundToInt())
-                        },
+                    SwitchPreference(
+                        title = stringResource(R.string.glass_style),
+                        checked = glassStyle.value,
+                        onCheckedChange = onGlassStyleChange,
+                    )
+                    SwitchPreference(
+                        title = stringResource(R.string.blur_bottom_bar),
+                        checked = blurBottomBar.value,
+                        onCheckedChange = { onBlurBottomBarChange(it) },
+                    )
+                    SwitchPreference(
+                        title = stringResource(R.string.blur_top_bar),
+                        checked = blurTopBar.value,
+                        onCheckedChange = { onBlurTopBarChange(it) },
+                    )
+                    RestorableDropdownPreference(
+                        title = stringResource(R.string.nav_transition_style),
+                        items = NavTransitionStyleOptions,
+                        selectedIndex = navTransitionStyle.value.coerceIn(NavTransitionStyleOptions.indices),
+                        onSelectedIndexChange = onNavTransitionStyleChange,
+                    )
+                    SwitchPreference(
+                        title = stringResource(R.string.swipe_back),
+                        checked = swipeBack.value,
+                        onCheckedChange = { onSwipeBackChange(it) },
                     )
                 }
             }

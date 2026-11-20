@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -35,7 +37,7 @@ import com.mercury.sonypods.BuildConfig
 import com.mercury.sonypods.R
 import dev.sonypods.ui.components.AppIcons
 import dev.sonypods.utils.SystemApisUtils
-import top.yukonga.miuix.kmp.basic.Card
+import dev.sonypods.ui.components.AppCard as Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
@@ -54,6 +56,7 @@ fun HomePage(
     onPairedBluetoothClick: () -> Unit,
     contentPadding: PaddingValues = PaddingValues(0.dp),
     bottomContentPadding: Dp = 16.dp,
+    listState: LazyListState = rememberLazyListState(),
 ) {
     val context = LocalContext.current
     val systemInfo = remember { homeSystemInfo(context) }
@@ -65,6 +68,7 @@ fun HomePage(
     }
 
     LazyColumn(
+        state = listState,
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             start = 12.dp,

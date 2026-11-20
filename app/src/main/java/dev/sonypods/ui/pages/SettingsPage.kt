@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
@@ -22,11 +24,12 @@ import dev.sonypods.ui.dialogs.IslandDurationDialog
 import dev.sonypods.ui.dialogs.decomposeIslandDuration
 import androidx.compose.ui.unit.sp
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
+import dev.sonypods.ui.components.AppCard as Card
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
+import dev.sonypods.ui.components.RestorableDropdownPreference as OverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private enum class PopupAppList { Allow, Deny }
@@ -68,7 +71,8 @@ fun SettingsPage(
     onMoreClickActionChange: (Int) -> Unit = {},
     fusionMoreClickAction: MutableState<Int> = mutableStateOf(ConfigManager.FUSION_MORE_CLICK_SYSTEM_SETTINGS),
     onFusionMoreClickActionChange: (Int) -> Unit = {},
-    onOpenTheme: () -> Unit = {}
+    onOpenTheme: () -> Unit = {},
+    listState: LazyListState = rememberLazyListState(),
 ) {
     val languageOptions = listOf(
         stringResource(R.string.language_system),
@@ -149,6 +153,7 @@ fun SettingsPage(
     val sectionTitleInsideMargin = PaddingValues(start = 14.dp, top = 14.dp, end = 28.dp, bottom = 6.dp)
 
     LazyColumn(
+        state = listState,
         modifier = modifier.fillMaxSize().imePadding(),
         contentPadding = PaddingValues(
             top = contentPadding.calculateTopPadding() + 12.dp,
@@ -164,9 +169,8 @@ fun SettingsPage(
                 insideMargin = sectionTitleInsideMargin,
             )
             Card {
-                BasicComponent(
+                ArrowPreference(
                     title = stringResource(R.string.theme_title),
-                    summary = stringResource(R.string.theme_color_summary),
                     onClick = onOpenTheme,
                 )
                 OverlayDropdownPreference(

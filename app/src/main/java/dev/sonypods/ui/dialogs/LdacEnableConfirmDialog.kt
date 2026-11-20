@@ -9,8 +9,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.mercury.sonypods.R
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import dev.sonypods.ui.components.AppTextButton as TextButton
+import dev.sonypods.ui.components.AppOverlayDialog as OverlayDialog
 
 /**
  * 开启 LDAC 前的确认弹窗，对应系统设置里同一开关的确认框

@@ -10,8 +10,8 @@ import com.mercury.sonypods.R
 import dev.sonypods.protocol.SonyTandemV2Table1Protocol.ALERT_MESSAGE_TYPE_MULTIPOINT_LDAC_DISABLE
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import dev.sonypods.ui.components.AppTextButton as TextButton
+import dev.sonypods.ui.components.AppOverlayDialog as OverlayDialog
 import androidx.compose.ui.res.stringResource
 
 /**

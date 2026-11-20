@@ -81,7 +81,7 @@ class HookEntry : XposedModule() {
         if (prewarm != null || runtime != null) return
         val definitions = scopeSymbolBundles[param.packageName].orEmpty()
         if (definitions.isEmpty()) return
-        val loader = param.defaultClassLoader ?: return
+        val loader = param.defaultClassLoader
         // Pre-warm is an optimization; a failed start must never affect the hook generation.
         val applicationInfo = param.applicationInfo
         prewarm = runCatching {

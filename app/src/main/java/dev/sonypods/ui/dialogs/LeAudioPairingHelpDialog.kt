@@ -12,8 +12,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import dev.sonypods.ui.components.AppTextButton as TextButton
+import dev.sonypods.ui.components.AppOverlayDialog as OverlayDialog
 
 /** Sound Connect's LEA_PAIRING_GUIDE follow-up help content. */
 @Composable

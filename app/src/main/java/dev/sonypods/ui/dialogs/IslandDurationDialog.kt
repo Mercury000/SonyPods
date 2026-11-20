@@ -17,8 +17,8 @@ import com.mercury.sonypods.R
 import dev.sonypods.config.ConfigManager
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.NumberPicker
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import dev.sonypods.ui.components.AppTextButton as TextButton
+import dev.sonypods.ui.components.AppOverlayDialog as OverlayDialog
 
 /** Duration units selectable in [IslandDurationDialog]; multipliers to seconds. */
 private val UNIT_MULTIPLIERS = intArrayOf(1, 60, 3600)

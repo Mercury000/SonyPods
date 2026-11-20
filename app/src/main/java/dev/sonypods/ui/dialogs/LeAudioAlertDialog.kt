@@ -12,8 +12,8 @@ import androidx.compose.ui.unit.dp
 import com.mercury.sonypods.R
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import dev.sonypods.ui.components.AppTextButton as TextButton
+import dev.sonypods.ui.components.AppOverlayDialog as OverlayDialog
 
 /** Sony's connection-method confirmation using device-supplied limitation ids. */
 @Composable

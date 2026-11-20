@@ -1,35 +1,25 @@
 package dev.sonypods.ui
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import dev.sonypods.config.ConfigManager
 import io.github.libxposed.service.XposedService
 import com.mercury.sonypods.R
@@ -37,27 +27,24 @@ import dev.sonypods.ui.components.BarBackdropContent
 import dev.sonypods.ui.components.BarBlurHost
 import dev.sonypods.ui.components.BlurredBar
 import dev.sonypods.ui.components.LocalBarBlurBackdrop
-import dev.sonypods.ui.components.shouldExpandNavigationRail
 import dev.sonypods.ui.components.shouldShowSplitPane
+import top.yukonga.miuix.kmp.utils.pagerGestureOverride
 import dev.sonypods.ui.dialogs.RestartScope
 import dev.sonypods.ui.dialogs.RestartScopeDialog
-import dev.sonypods.ui.pages.AboutPage
 import dev.sonypods.ui.pages.AboutTabPage
 import dev.sonypods.ui.pages.HomePage
 import dev.sonypods.ui.pages.SettingsPage
-import dev.sonypods.ui.components.AppIcons
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
+import dev.sonypods.ui.components.AppIconButton as IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.TopAppBar
+import dev.sonypods.ui.components.AppTopAppBar as TopAppBar
 import top.yukonga.miuix.kmp.basic.rememberTopAppBarState
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.icon.extended.Months
 import top.yukonga.miuix.kmp.icon.extended.Refresh
 import top.yukonga.miuix.kmp.icon.extended.Settings
-import top.yukonga.miuix.kmp.utils.overScrollVertical
+import dev.sonypods.ui.components.topBarOverscroll
 
 @Composable
 internal fun MainTabsScaffold(
@@ -67,9 +54,8 @@ internal fun MainTabsScaffold(
     onTabSelected: (MainTab) -> Unit,
     floatingBottomBar: Boolean,
     blurBottomBar: Boolean,
-    iosBottomBar: Boolean,
-    bottomBarVisible: Boolean,
-    blurTopBar: MutableState<Boolean>,
+    floatingBottomBarStyle: Int,
+    blurTopBar: androidx.compose.runtime.State<Boolean>,
     backgroundColor: Color,
     pageBottomContentPadding: Dp,
     xposedService: XposedService?,
@@ -155,151 +141,131 @@ internal fun MainTabsScaffold(
     }
 
     val isWideScreen = shouldShowSplitPane()
-    val expandRail = shouldExpandNavigationRail()
-    val useRail = isWideScreen && !floatingBottomBar && !iosBottomBar
+    val useRail = isWideScreen && !(floatingBottomBar && floatingBottomBarStyle == 1)
 
     // The record layer for the bottom bar's glass sampling lives in MainUI's root
     // host (shared with the predictive backdrop, like the reference); top bars get
     // their own per-page hosts inside the pager.
     val scaffoldContent: @Composable (PaddingValues) -> Unit = { padding ->
-            // Full-bleed record layer: the content extends under the bar so the glass
-            // sampling sees real page content mid-scroll. The bar-slot height flows
-            // into the pages' scroll padding instead — it collapses when the bar
-            // hides, which is the vertical give of the reference layout.
-            val bottomBarSlot = padding.calculateBottomPadding()
-            val pageBottomPadding = pageBottomContentPadding + bottomBarSlot
-            BarBackdropContent(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(backgroundColor),
-            ) {
-                HorizontalPager(
-                    state = pagerState,
-                    modifier = Modifier.fillMaxSize(),
-                    beyondViewportPageCount = 1,
-                    key = { page -> tabs[page] },
-                ) { page ->
-                    when (tabs[page]) {
-                        MainTab.Module -> ModuleTabPage(
-                            xposedService = xposedService,
-                            bluetoothServiceResponsive = bluetoothServiceResponsive,
-                            bluetoothEnabled = bluetoothEnabled,
-                            bondedDeviceCount = bondedDeviceCount,
-                            onBluetoothStatusClick = onBluetoothStatusClick,
-                            onPairedBluetoothClick = onPairedBluetoothClick,
-                            onOpenTandemDebug = onOpenTandemDebug,
-                            logLevel = logLevel.value,
-                            pageBottomContentPadding = pageBottomPadding,
-                            backgroundColor = backgroundColor,
-                            blurTopBar = blurTopBar.value,
-                            restartingScopes = restartingScopes,
-                            onShowRestartScopeDialog = onShowRestartScopeDialog,
-                        )
+        // Full-bleed record layer: the content extends under the bar so the glass
+        // sampling sees real page content mid-scroll. The bar-slot height flows
+        // into the pages' scroll padding, matching the reference layout.
+        val bottomBarSlot = padding.calculateBottomPadding()
+        val pageBottomPadding = pageBottomContentPadding + bottomBarSlot
+        BarBackdropContent(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(backgroundColor),
+        ) {
+            val fling = androidx.compose.foundation.pager.PagerDefaults.flingBehavior(pagerState,
+                snapAnimationSpec = top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec)
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize().pagerGestureOverride(pagerState, fling),
+                userScrollEnabled = false,
+                flingBehavior = fling,
+                pageNestedScrollConnection = top.yukonga.miuix.kmp.utils.PagerGestureNestedScrollConnection,
+                verticalAlignment = androidx.compose.ui.Alignment.Top,
+                beyondViewportPageCount = 1,
+                key = { page -> tabs[page] },
+            ) { page ->
+                when (tabs[page]) {
+                    MainTab.Module -> ModuleTabPage(
+                        xposedService = xposedService,
+                        bluetoothServiceResponsive = bluetoothServiceResponsive,
+                        bluetoothEnabled = bluetoothEnabled,
+                        bondedDeviceCount = bondedDeviceCount,
+                        onBluetoothStatusClick = onBluetoothStatusClick,
+                        onPairedBluetoothClick = onPairedBluetoothClick,
+                        onOpenTandemDebug = onOpenTandemDebug,
+                        logLevel = logLevel.value,
+                        pageBottomContentPadding = pageBottomPadding,
+                        backgroundColor = backgroundColor,
+                        blurTopBar = blurTopBar.value,
+                        restartingScopes = restartingScopes,
+                        onShowRestartScopeDialog = onShowRestartScopeDialog,
+                    )
 
-                        MainTab.Earphones -> earphoneTab(pageBottomPadding)
+                    MainTab.Earphones -> earphoneTab(pageBottomPadding)
 
-                        MainTab.Settings -> SettingsTabPage(
-                            pageBottomContentPadding = pageBottomPadding,
-                            backgroundColor = backgroundColor,
-                            blurTopBar = blurTopBar.value,
-                            desktopIconHidden = desktopIconHidden,
-                            onDesktopIconHiddenChange = onDesktopIconHiddenChange,
-                            logLevel = logLevel,
-                            onLogLevelChange = onLogLevelChange,
-                            islandMode = islandMode,
-                            onIslandModeChange = onIslandModeChange,
-                            islandDurationSeconds = islandDurationSeconds,
-                            onIslandDurationSecondsChange = onIslandDurationSecondsChange,
-                            ancCycleModes = ancCycleModes,
-                            onAncCycleModesChange = onAncCycleModesChange,
-                            startupTab = startupTab,
-                            onStartupTabChange = onStartupTabChange,
-                            onOpenVisibility = onOpenVisibility,
-                            appLanguage = appLanguage,
-                            onAppLanguageChange = onAppLanguageChange,
-                            notificationClickAction = notificationClickAction,
-                            onNotificationClickActionChange = onNotificationClickActionChange,
-                            notificationEnabled = notificationEnabled,
-                            onNotificationEnabledChange = onNotificationEnabledChange,
-                            popupOnConnect = popupOnConnect,
-                            onPopupOnConnectChange = onPopupOnConnectChange,
-                            connectDialogMode = connectDialogMode,
-                            onConnectDialogModeChange = onConnectDialogModeChange,
-                            popupAllowlist = popupAllowlist,
-                            onPopupAllowlistChange = onPopupAllowlistChange,
-                            popupDenylist = popupDenylist,
-                            onPopupDenylistChange = onPopupDenylistChange,
-                            suppressPopupInGameOrLandscape = suppressPopupInGameOrLandscape,
-                            onSuppressPopupInGameOrLandscapeChange = onSuppressPopupInGameOrLandscapeChange,
-                            moreClickAction = moreClickAction,
-                            onMoreClickActionChange = onMoreClickActionChange,
-                            fusionMoreClickAction = fusionMoreClickAction,
-                            onFusionMoreClickActionChange = onFusionMoreClickActionChange,
-                            onOpenTheme = onOpenTheme,
-                        )
+                    MainTab.Settings -> SettingsTabPage(
+                        pageBottomContentPadding = pageBottomPadding,
+                        backgroundColor = backgroundColor,
+                        blurTopBar = blurTopBar.value,
+                        desktopIconHidden = desktopIconHidden,
+                        onDesktopIconHiddenChange = onDesktopIconHiddenChange,
+                        logLevel = logLevel,
+                        onLogLevelChange = onLogLevelChange,
+                        islandMode = islandMode,
+                        onIslandModeChange = onIslandModeChange,
+                        islandDurationSeconds = islandDurationSeconds,
+                        onIslandDurationSecondsChange = onIslandDurationSecondsChange,
+                        ancCycleModes = ancCycleModes,
+                        onAncCycleModesChange = onAncCycleModesChange,
+                        startupTab = startupTab,
+                        onStartupTabChange = onStartupTabChange,
+                        onOpenVisibility = onOpenVisibility,
+                        appLanguage = appLanguage,
+                        onAppLanguageChange = onAppLanguageChange,
+                        notificationClickAction = notificationClickAction,
+                        onNotificationClickActionChange = onNotificationClickActionChange,
+                        notificationEnabled = notificationEnabled,
+                        onNotificationEnabledChange = onNotificationEnabledChange,
+                        popupOnConnect = popupOnConnect,
+                        onPopupOnConnectChange = onPopupOnConnectChange,
+                        connectDialogMode = connectDialogMode,
+                        onConnectDialogModeChange = onConnectDialogModeChange,
+                        popupAllowlist = popupAllowlist,
+                        onPopupAllowlistChange = onPopupAllowlistChange,
+                        popupDenylist = popupDenylist,
+                        onPopupDenylistChange = onPopupDenylistChange,
+                        suppressPopupInGameOrLandscape = suppressPopupInGameOrLandscape,
+                        onSuppressPopupInGameOrLandscapeChange = onSuppressPopupInGameOrLandscapeChange,
+                        moreClickAction = moreClickAction,
+                        onMoreClickActionChange = onMoreClickActionChange,
+                        fusionMoreClickAction = fusionMoreClickAction,
+                        onFusionMoreClickActionChange = onFusionMoreClickActionChange,
+                        onOpenTheme = onOpenTheme,
+                    )
 
-                        MainTab.About -> AboutTabPage(
-                            isActive = pagerState.currentPage == page,
-                            pageBottomContentPadding = pageBottomPadding,
-                            onOpenReferences = onOpenReferences,
-                        )
-                    }
-                }
-            }
-
-            RestartScopeDialog(
-                show = showRestartScopeDialog,
-                scopes = restartScopeOptions,
-                onDismissRequest = { if (!restartingScopes) onDismissRestartScopeDialog() },
-                onConfirm = onRestartScopes,
-            )
-    }
-
-    if (useRail) {
-        Row(modifier = modifier.fillMaxSize()) {
-            MainNavigationRail(
-                tabs = tabs,
-                selectedTab = tabs.getOrElse(mainPagerState.selectedPage) { selectedTab },
-                expandRail = expandRail,
-                onTabClick = {
-                    mainPagerState.animateToPage(it.ordinal)
-                    onTabSelected(it)
-                },
-            )
-            Scaffold(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight(),
-            ) { padding ->
-                scaffoldContent(padding)
-            }
-        }
-    } else {
-        Scaffold(
-            modifier = modifier,
-            bottomBar = {
-                AnimatedVisibility(
-                    visible = bottomBarVisible,
-                    enter = slideInVertically(tween(260)) { it } + fadeIn(tween(180)),
-                    exit = slideOutVertically(tween(200)) { it } + fadeOut(tween(140)),
-                ) {
-                    MainBottomNavigation(
-                        tabs = tabs,
-                        selectedTab = tabs.getOrElse(mainPagerState.selectedPage) { selectedTab },
-                        floating = floatingBottomBar,
-                        blur = blurBottomBar,
-                        iosStyle = iosBottomBar,
-                        backdrop = LocalBarBlurBackdrop.current,
-                        onTabClick = {
-                            mainPagerState.animateToPage(it.ordinal)
-                            onTabSelected(it)
-                        },
+                    MainTab.About -> AboutTabPage(
+                        isActive = pagerState.currentPage == page,
+                        pageBottomContentPadding = pageBottomPadding,
+                        onOpenReferences = onOpenReferences,
+                        blurTopBar = blurTopBar.value,
                     )
                 }
             }
-        ) { padding ->
-            scaffoldContent(padding)
         }
+
+        RestartScopeDialog(
+            show = showRestartScopeDialog,
+            scopes = restartScopeOptions,
+            onDismissRequest = { if (!restartingScopes) onDismissRestartScopeDialog() },
+            onConfirm = onRestartScopes,
+        )
+    }
+
+    Scaffold(
+        modifier = modifier,
+        bottomBar = {
+            if (!useRail) {
+                MainBottomNavigation(
+                    tabs = tabs,
+                    selectedTab = tabs.getOrElse(mainPagerState.selectedPage) { selectedTab },
+                    floating = floatingBottomBar,
+                    blur = blurBottomBar,
+                    style = floatingBottomBarStyle,
+                    backdrop = LocalBarBlurBackdrop.current,
+                    onTabClick = {
+                        mainPagerState.animateToPage(it.ordinal)
+                        onTabSelected(it)
+                    },
+                )
+            }
+        }
+    ) { padding ->
+        scaffoldContent(padding)
     }
 }
 
@@ -320,6 +286,7 @@ private fun ModuleTabPage(
     onShowRestartScopeDialog: () -> Unit,
 ) {
     val scrollBehavior = MiuixScrollBehavior(rememberTopAppBarState())
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     BarBlurHost(
         bottomBarBlurEnabled = false,
         topBarBlurEnabled = blurTopBar,
@@ -332,6 +299,8 @@ private fun ModuleTabPage(
                         largeTitle = stringResource(R.string.app_name),
                         color = Color.Transparent,
                         scrollBehavior = scrollBehavior,
+                        isContentScrolled = listState.canScrollBackward,
+                        visualContentOffset = dev.sonypods.ui.components.rememberLazyListTopBarOffset(listState, scrollBehavior),
                         actions = {
                             if (logLevel == ConfigManager.LOG_LEVEL_DEBUG) {
                                 IconButton(onClick = onOpenTandemDebug) {
@@ -357,8 +326,8 @@ private fun ModuleTabPage(
                         .background(backgroundColor),
                 ) {
                     HomePage(
-                        modifier = Modifier
-                            .overScrollVertical()
+                        listState = listState,                        modifier = Modifier
+                            .topBarOverscroll(scrollBehavior)
                             .nestedScroll(scrollBehavior.nestedScrollConnection),
                         xposedService = xposedService,
                         bluetoothServiceResponsive = bluetoothServiceResponsive,
@@ -416,6 +385,7 @@ private fun SettingsTabPage(
     onOpenTheme: () -> Unit,
 ) {
     val scrollBehavior = MiuixScrollBehavior(rememberTopAppBarState())
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     BarBlurHost(
         bottomBarBlurEnabled = false,
         topBarBlurEnabled = blurTopBar,
@@ -428,6 +398,8 @@ private fun SettingsTabPage(
                         largeTitle = stringResource(R.string.settings),
                         color = Color.Transparent,
                         scrollBehavior = scrollBehavior,
+                        isContentScrolled = listState.canScrollBackward,
+                        visualContentOffset = dev.sonypods.ui.components.rememberLazyListTopBarOffset(listState, scrollBehavior),
                     )
                 }
             },
@@ -439,8 +411,8 @@ private fun SettingsTabPage(
                         .background(backgroundColor),
                 ) {
                     SettingsPage(
-                        modifier = Modifier
-                            .overScrollVertical()
+                        listState = listState,                        modifier = Modifier
+                            .topBarOverscroll(scrollBehavior)
                             .nestedScroll(scrollBehavior.nestedScrollConnection),
                         contentPadding = PaddingValues(
                             top = pagePadding.calculateTopPadding(),

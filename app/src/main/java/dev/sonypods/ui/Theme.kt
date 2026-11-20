@@ -10,9 +10,24 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ThemeController
 
 @Composable
+fun AppTheme(settings: ThemeSettings, content: @Composable () -> Unit) {
+    AppTheme(
+        colorSchemeMode = when (settings.themeMode.value) {
+            1 -> ColorSchemeMode.Light
+            2 -> ColorSchemeMode.Dark
+            else -> ColorSchemeMode.System
+        },
+        accentMode = settings.accentMode.value,
+        glassStyle = settings.glassStyle.value,
+        content = content,
+    )
+}
+
+@Composable
 fun AppTheme(
     colorSchemeMode: ColorSchemeMode = ColorSchemeMode.System,
     accentMode: Int = 0,
+    glassStyle: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val actualMode = when (accentMode) {
@@ -31,8 +46,8 @@ fun AppTheme(
     // its remembered state — the UI would rebuild from scratch instead of just restyling.
     val currentConfig = LocalConfiguration.current
     val nightMode = when (actualMode) {
-        ColorSchemeMode.Light -> Configuration.UI_MODE_NIGHT_NO
-        ColorSchemeMode.Dark -> Configuration.UI_MODE_NIGHT_YES
+        ColorSchemeMode.Light, ColorSchemeMode.MonetLight -> Configuration.UI_MODE_NIGHT_NO
+        ColorSchemeMode.Dark, ColorSchemeMode.MonetDark -> Configuration.UI_MODE_NIGHT_YES
         else -> null
     }
     val providedConfig = remember(currentConfig, nightMode) {
@@ -45,6 +60,12 @@ fun AppTheme(
         }
     }
     CompositionLocalProvider(LocalConfiguration provides providedConfig) {
-        MiuixTheme(controller = controller, content = content)
+        MiuixTheme(controller = controller) {
+            dev.sonypods.ui.components.AppAppearanceHost(glassStyle) {
+                dev.sonypods.ui.components.AppPressFeedbackHost {
+                    dev.sonypods.ui.components.InputFocusDismissalHost(content)
+                }
+            }
+        }
     }
 }

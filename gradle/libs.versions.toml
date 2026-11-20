@@ -1,18 +1,21 @@
 [versions]
-agp = "9.4.1"
+lifecycle = "2.11.1"
+coroutines = "1.11.0"
+robolectric = "4.18.1"
+agp = "9.5.1"
 focusApi = "1.4"
 kotlin = "2.4.21"
-ksp = "2.3.12"
+ksp = "2.3.14"
 coreKtx = "1.19.1"
 androidx-activity-compose = "1.13.0"
-composeBom = "2026.09.00"
-kotlinxSerializationJson = "1.11.0"
+composeBom = "2026.11.01"
+kotlinxSerializationJson = "1.13.0"
 libxposedApi = "102.0.0"
 libxposedService = "102.0.0"
-miuix = "0.9.4-rc01"
+miuix = "0.9.5-beta02"
 junit = "4.13.2"
 dexkit = "2.2.0"
-aboutLibraries = "15.2.0"
+aboutLibraries = "15.3.0"
 
 [plugins]
 agp-app = { id = "com.android.application", version.ref = "agp" }
@@ -45,3 +48,13 @@ focus-api = { group = "com.xzakota.hyper.notification", name = "focus-api", vers
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 dexkit = { group = "org.luckypray", name = "dexkit", version.ref = "dexkit" }
 about-libraries-core = { module = "com.mikepenz:aboutlibraries-core", version.ref = "aboutLibraries" }
+
+miuix-glass = { group = "top.yukonga.miuix.kmp", name = "miuix-glass-android", version.ref = "miuix" }
+miuix-glass-icons = { group = "top.yukonga.miuix.kmp", name = "miuix-glass-icons-android", version.ref = "miuix" }
+miuix-material = { group = "top.yukonga.miuix.kmp", name = "miuix-material-android", version.ref = "miuix" }
+
+lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
+coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
+robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
+compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
+compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }

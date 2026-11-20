@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,9 +42,10 @@ import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
+import dev.sonypods.ui.components.AppTextButton as TextButton
+import dev.sonypods.ui.components.trackInputFocus
 import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import dev.sonypods.ui.components.AppOverlayDialog as OverlayDialog
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -71,7 +73,7 @@ fun AppPickerDialog(
     ) { granted -> hasPermission = granted }
     var apps by remember { mutableStateOf<List<InstalledApp>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
-    var query by remember(show) { mutableStateOf("") }
+    val queryState = remember(show) { TextFieldState() }
     var selection by remember(show, selectedPackages) { mutableStateOf(selectedPackages) }
     var showSystemApps by remember(show) { mutableStateOf(false) }
 
@@ -95,6 +97,7 @@ fun AppPickerDialog(
         if (show && !hasPermission) permissionLauncher.launch(GET_INSTALLED_APPS_PERMISSION)
     }
 
+    val query = queryState.text.toString()
     val filteredApps = remember(apps, query) {
         val needle = query.trim().lowercase()
         apps.filter { app ->
@@ -135,9 +138,9 @@ fun AppPickerDialog(
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 )
                 TextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    modifier = Modifier.fillMaxWidth(),
+                    state = queryState,
+                    colors = dev.sonypods.ui.components.appearanceTextFieldColors(),
+                    modifier = Modifier.fillMaxWidth().trackInputFocus(),
                 )
                 if (filteredApps.isEmpty()) {
                     Text(
