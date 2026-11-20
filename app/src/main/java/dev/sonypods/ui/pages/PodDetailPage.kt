@@ -62,12 +62,14 @@ import dev.sonypods.protocol.SmartTalkingDetectionSensitivity
 import dev.sonypods.protocol.SmartTalkingModeOutTime
 import dev.sonypods.protocol.SoundQualityCodec
 import dev.sonypods.protocol.PlaybackStatus
+import dev.sonypods.protocol.NoiseControlMode
 import com.mercury.sonypods.R
 import dev.sonypods.ui.SonyDetailActions
 import dev.sonypods.ui.dialogs.ConnectionQualityConfirmDialog
 import dev.sonypods.ui.dialogs.LdacEnableConfirmDialog
 import dev.sonypods.ui.dialogs.SafeListeningRootHelpDialog
 import dev.sonypods.ui.components.AncSwitch
+import dev.sonypods.ui.components.AmbientLevelCard
 import dev.sonypods.ui.components.AppIcons
 import dev.sonypods.ui.localizedName
 import dev.sonypods.ui.noiseAdaptiveSensitivityValue
@@ -264,9 +266,16 @@ internal fun LazyListScope.podControlItems(
 
     if (!forMorePage && !fixedCardsRenderedExternally) {
         item { BatteryStatusCard(uiState = uiState) }
+    }
 
-        if (uiState.supportsNoiseControl) {
-            item { AncControlCard(uiState = uiState, actions = actions) }
+    if (!forMorePage && uiState.supportsNoiseControl) {
+        item { AncControlCard(uiState = uiState, actions = actions) }
+        if (uiState.noiseControlMode == NoiseControlMode.AMBIENT_SOUND) {
+            item {
+                AmbientLevelCard(level = uiState.ambientLevel, onLevelChange = actions.onAmbientLevelChange,
+                    enabled = !(uiState.supportsNoiseAdaptive && uiState.noiseAdaptiveEnabled),
+                    modifier = Modifier.padding(horizontal = 12.dp))
+            }
         }
     }
 
@@ -672,8 +681,6 @@ private fun AncControlCard(uiState: SonyStateSnapshot, actions: SonyDetailAction
         AncSwitch(
             ancStatus = uiState.noiseControlMode,
             onAncModeChange = actions.onAncModeChange,
-            ambientLevel = uiState.ambientLevel,
-            onAmbientLevelChange = actions.onAmbientLevelChange,
             ambientVoiceMode = uiState.ambientVoiceMode,
             onAmbientVoiceModeChange = actions.onAmbientVoiceModeChange,
             autoWindNoiseSupported = uiState.supportsAutoWindNoiseReduction,

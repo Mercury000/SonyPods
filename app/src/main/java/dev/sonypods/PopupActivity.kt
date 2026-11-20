@@ -46,6 +46,7 @@ import dev.sonypods.config.LegacyConfigMigrator
 import dev.sonypods.ui.AppLocale
 import dev.sonypods.ui.AppTheme
 import dev.sonypods.ui.components.AncSwitch
+import dev.sonypods.ui.components.AmbientLevelCard
 import dev.sonypods.ui.components.PodStatus
 import dev.sonypods.ui.displayName
 import dev.sonypods.ui.noiseAdaptiveSensitivityValue
@@ -293,7 +294,6 @@ private fun PopupBody(
             PodStatus(
                 batteryParams = sonyState.toBatteryParams(),
                 single = sonyState.toSinglePodParams(),
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 16.dp)
             )
         }
         Spacer(modifier = Modifier.height(12.dp))
@@ -301,8 +301,6 @@ private fun PopupBody(
             AncSwitch(
                 ancStatus = sonyState.noiseControlMode,
                 onAncModeChange = onAncModeChange,
-                ambientLevel = sonyState.ambientLevel,
-                onAmbientLevelChange = onAmbientLevelChange,
                 ambientVoiceMode = sonyState.ambientVoiceMode,
                 onAmbientVoiceModeChange = onAmbientVoiceModeChange,
                 autoWindNoiseSupported = sonyState.supportsAutoWindNoiseReduction,
@@ -315,6 +313,11 @@ private fun PopupBody(
                 noiseAdaptiveSensitivity = sonyState.noiseAdaptiveSensitivityValue(),
                 onNoiseAdaptiveSensitivityChange = onNoiseAdaptiveSensitivityChange,
             )
+        }
+        if (sonyState.noiseControlMode == NoiseControlMode.AMBIENT_SOUND) {
+            Spacer(Modifier.height(12.dp))
+            AmbientLevelCard(level = sonyState.ambientLevel, onLevelChange = onAmbientLevelChange,
+                enabled = !(sonyState.supportsNoiseAdaptive && sonyState.noiseAdaptiveEnabled))
         }
         Spacer(modifier = Modifier.height(16.dp))
         Row(
