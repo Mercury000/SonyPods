@@ -2,7 +2,7 @@
 lifecycle = "2.11.1"
 coroutines = "1.11.0"
 robolectric = "4.18.1"
-agp = "9.5.1"
+agp = "9.5.3"
 focusApi = "1.4"
 kotlin = "2.4.21"
 ksp = "2.3.14"
