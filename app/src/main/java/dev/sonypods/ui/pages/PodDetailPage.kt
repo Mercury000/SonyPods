@@ -83,13 +83,14 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
+import dev.sonypods.ui.components.RestorableDropdownPreference as OverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Info
-import top.yukonga.miuix.kmp.icon.basic.ArrowRight
-import top.yukonga.miuix.kmp.icon.extended.VolumeUp
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.icon.symbol.Info
+import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
+import top.yukonga.miuix.kmp.icon.symbol.VolumeUp
 
 @Composable
 fun PodDetailPage(
@@ -763,7 +764,7 @@ private fun MultipointEntryContent(
         // No chevron while restricted: the card is not a link then.
         if (!leAudioRestricted) {
             Icon(
-                imageVector = MiuixIcons.Basic.ArrowRight,
+                painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronForward),
                 contentDescription = null,
                 modifier = Modifier.size(16.dp),
                 tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
@@ -809,7 +810,7 @@ private fun MultipointEntryContent(
                 )
                 if (holdsPlayback) {
                     Icon(
-                        imageVector = MiuixIcons.VolumeUp,
+                        painter = rememberSymbolPainter(MiuixIcons.Symbol.VolumeUp),
                         contentDescription = stringResource(R.string.cd_now_playing),
                         modifier = Modifier.size(18.dp).padding(end = 2.dp),
                         tint = MiuixTheme.colorScheme.primary,
@@ -851,7 +852,7 @@ private fun EqCard(uiState: SonyStateSnapshot, actions: SonyDetailActions) {
                     )
                 }
                 Icon(
-                    imageVector = MiuixIcons.Basic.ArrowRight,
+                    painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronForward),
                     contentDescription = null,
                     tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
                     modifier = Modifier.align(Alignment.CenterVertically),
@@ -1059,7 +1060,7 @@ private fun SafeListeningCard(uiState: SonyStateSnapshot) {
                         modifier = Modifier.align(Alignment.CenterVertically),
                     ) {
                         Icon(
-                            imageVector = MiuixIcons.Info,
+                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Info),
                             contentDescription = stringResource(R.string.cd_sl_root_help),
                             tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         )
@@ -1232,7 +1233,7 @@ private fun PlaybackVolumeRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            imageVector = MiuixIcons.VolumeUp,
+            painter = rememberSymbolPainter(MiuixIcons.Symbol.VolumeUp),
             contentDescription = null,
             tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             modifier = Modifier.size(20.dp),

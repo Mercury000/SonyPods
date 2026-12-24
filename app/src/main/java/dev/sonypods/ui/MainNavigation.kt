@@ -72,7 +72,7 @@ internal fun MainNavigationHost(settings: ThemeSettings, tabs: List<MainTab>, se
     val glass = layout == MainNavigationLayout.GlassRail
     val surface = MiuixTheme.colorScheme.surface
     val backdrop = if (glass && settings.blurBottomBar.value && isRuntimeShaderSupported()) {
-        rememberLayerBackdrop { drawRect(surface); drawContent() }
+        rememberLayerBackdrop(backgroundColor = surface)
     } else null
     val titleAlpha: () -> Float = remember(glass, state) { if (glass) ({ state.progress }) else ({ 1f }) }
     val startInset: () -> Dp = remember(glass, state) {
@@ -91,7 +91,7 @@ internal fun MainNavigationHost(settings: ThemeSettings, tabs: List<MainTab>, se
                 Box(Modifier.fillMaxSize().background(surface)
                     .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier)) { content() }
                 if (glass) {
-                    GlassNavigationRail(items = tabs.map { tab -> GlassNavigationItem(tab.glassIcon, label = tab.title()) }, selectedIndex = tabs.indexOf(selectedTab).coerceAtLeast(0), onSelect = { onSelected(tabs[it]) }, backdrop = backdrop, state = state,
+                    GlassNavigationRail(items = tabs.map { tab -> GlassNavigationItem(tab.icon, label = tab.title()) }, selectedIndex = tabs.indexOf(selectedTab).coerceAtLeast(0), onSelect = { onSelected(tabs[it]) }, backdrop = backdrop, state = state,
                         defaultWindowInsetsPadding = false,
                         expandContentDescription = stringResource(R.string.expand_navigation), collapseContentDescription = stringResource(R.string.collapse_navigation),
                         modifier = Modifier.windowInsetsPadding(safeInsets).testTag("main-glass-navigation-rail"))

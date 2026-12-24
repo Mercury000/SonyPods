@@ -325,11 +325,10 @@ dependencies {
     // MIUIX
     implementation(libs.miuix)
     implementation(libs.miuix.preference)
-    implementation(libs.miuix.icons)
+    implementation(libs.miuix.icons.symbol)
     implementation(libs.miuix.blur)
     implementation(libs.miuix.nav)
     implementation(libs.miuix.glass)
-    implementation(libs.miuix.glass.icons)
     implementation(libs.miuix.material)
 
     // HyperOS Focus Island API

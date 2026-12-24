@@ -35,19 +35,25 @@ class HeadphoneControlsTest {
 
     @Test fun noiseModeButtonsSwitchAllThreeModes() {
         val mode = mutableStateOf(NoiseControlMode.AMBIENT_SOUND)
+        val windReduction = mutableStateOf(false)
         val requests = mutableListOf<NoiseControlMode>()
         compose.setContent {
             AppLocale.Provider(AppLocale.CHINESE) {
-                AppTheme {
+                AppTheme(glassStyle = true) {
                     AncSwitch(
                         ancStatus = mode.value,
                         onAncModeChange = { requests += it; mode.value = it },
+                        windNoiseSupported = true,
+                        windNoiseReductionEnabled = windReduction.value,
+                        onWindNoiseReductionChange = { windReduction.value = it },
                     )
                 }
             }
         }
 
         compose.onNodeWithText("降噪").performClick()
+        compose.onNodeWithText("抗风噪").performClick()
+        compose.runOnIdle { assertTrue(windReduction.value) }
         compose.onNodeWithText("关闭").performClick()
         compose.onNodeWithText("通透").performClick()
         compose.waitForIdle()

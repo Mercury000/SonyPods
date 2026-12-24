@@ -116,10 +116,7 @@ fun AboutPage(
     val darkMode = isSystemInDarkTheme()
     val surface = MiuixTheme.colorScheme.surface
     val backdrop = if (isRuntimeShaderSupported()) {
-        rememberLayerBackdrop {
-            drawRect(surface)
-            drawContent()
-        }
+        rememberLayerBackdrop(backgroundColor = surface)
     } else {
         null
     }
@@ -136,12 +133,6 @@ fun AboutPage(
                     titleColor = MiuixTheme.colorScheme.onSurface.copy(alpha = ((scrollProgress - 0.35f) / 0.65f).coerceIn(0f, 1f)),
                     backgroundAlpha = { if (collapsed) 1f else 0f },
                     isContentScrolled = lazyListState.canScrollBackward,
-                    visualContentOffset = {
-                        val preceding = if (lazyListState.firstVisibleItemIndex > 0) {
-                            with(density) { (heroHeightDp + 52.dp + HERO_EXTRA_TOP + 126.dp).toPx() }
-                        } else 0f
-                        -preceding - lazyListState.firstVisibleItemScrollOffset + topAppBarScrollBehavior.state.overscrollOffset
-                    },
                 )
             }
         },

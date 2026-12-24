@@ -28,8 +28,9 @@ class InputMigrationTest {
         val application = RuntimeEnvironment.getApplication()
         shadowOf(application).grantPermissions("com.android.permission.GET_INSTALLED_APPS")
         val show = mutableStateOf(true)
+        val glass = mutableStateOf(false)
         compose.setContent {
-            AppTheme {
+            AppTheme(glassStyle = glass.value) {
                 Scaffold {
                     AppPickerDialog(show.value, "Select applications", emptySet(),
                         onDismissRequest = { show.value = false }, onConfirm = {})
@@ -38,6 +39,7 @@ class InputMigrationTest {
         }
         val input = compose.onNode(hasSetTextAction())
         input.performTextInput("Sony notes")
+        compose.runOnIdle { glass.value = true }
         input.performSemanticsAction(SemanticsActions.SetSelection) { it(4, 4, false) }
         input.performTextInput("Pods")
         input.assertTextEquals("SonyPods notes")

@@ -102,10 +102,11 @@ import dev.sonypods.ui.components.AppSmallTopAppBar as SmallTopAppBar
 import dev.sonypods.ui.components.AppTopAppBar as TopAppBar
 import top.yukonga.miuix.kmp.basic.rememberTopAppBarState
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Delete
-import top.yukonga.miuix.kmp.icon.extended.Pause
-import top.yukonga.miuix.kmp.icon.extended.Play
-import top.yukonga.miuix.kmp.icon.extended.Settings
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Pause
+import top.yukonga.miuix.kmp.icon.symbol.Play
+import top.yukonga.miuix.kmp.icon.symbol.Settings
 import dev.sonypods.ui.components.AppIconDropdownMenu as OverlayIconDropdownMenu
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import dev.sonypods.ui.components.topBarOverscroll
@@ -711,7 +712,6 @@ fun MainUI(
                                     color = Color.Transparent,
                                     scrollBehavior = referencesScrollBehavior,
                                     isContentScrolled = referencesListState.canScrollBackward,
-                                    visualContentOffset = dev.sonypods.ui.components.rememberLazyListTopBarOffset(referencesListState, referencesScrollBehavior),
                                     navigationIcon = {
                                         IconButton(onClick = { closeLayer() }) {
                                             dev.sonypods.ui.components.AppBackIcon(contentDescription = stringResource(R.string.cd_back))
@@ -759,7 +759,6 @@ fun MainUI(
                                     color = Color.Transparent,
                                     scrollBehavior = themeScrollBehavior,
                                     isContentScrolled = themeListState.canScrollBackward,
-                                    visualContentOffset = dev.sonypods.ui.components.rememberLazyListTopBarOffset(themeListState, themeScrollBehavior),
                                     navigationIcon = {
                                         IconButton(onClick = { closeLayer() }) {
                                             dev.sonypods.ui.components.AppBackIcon(contentDescription = stringResource(R.string.cd_back))
@@ -824,7 +823,6 @@ fun MainUI(
                                     color = Color.Transparent,
                                     scrollBehavior = visibilityScrollBehavior,
                                     isContentScrolled = visibilityListState.canScrollBackward,
-                                    visualContentOffset = dev.sonypods.ui.components.rememberLazyListTopBarOffset(visibilityListState, visibilityScrollBehavior),
                                     navigationIcon = {
                                         IconButton(onClick = { closeLayer() }) {
                                             dev.sonypods.ui.components.AppBackIcon(contentDescription = stringResource(R.string.cd_back))
@@ -881,7 +879,6 @@ fun MainUI(
                                     color = Color.Transparent,
                                     scrollBehavior = debugScrollBehavior,
                                     isContentScrolled = debugListState.canScrollBackward,
-                                    visualContentOffset = dev.sonypods.ui.components.rememberLazyListTopBarOffset(debugListState, debugScrollBehavior),
                                     navigationIcon = {
                                         IconButton(onClick = { closeLayer() }) {
                                             dev.sonypods.ui.components.AppBackIcon(contentDescription = stringResource(R.string.cd_back))
@@ -890,12 +887,12 @@ fun MainUI(
                                     actions = {
                                         IconButton(onClick = { debugPaused = !debugPaused }) {
                                             Icon(
-                                                imageVector = if (debugPaused) MiuixIcons.Play else MiuixIcons.Pause,
+                                                painter = rememberSymbolPainter(if (debugPaused) MiuixIcons.Symbol.Play else MiuixIcons.Symbol.Pause),
                                                 contentDescription = if (debugPaused) "Resume" else "Pause",
                                             )
                                         }
                                         IconButton(onClick = { clearLogsRequest++ }) {
-                                            Icon(imageVector = MiuixIcons.Delete, contentDescription = stringResource(R.string.cd_clear_logs))
+                                            Icon(painter = rememberSymbolPainter(MiuixIcons.Symbol.Delete), contentDescription = stringResource(R.string.cd_clear_logs))
                                         }
                                     }
                                 )
@@ -942,7 +939,6 @@ fun MainUI(
                                     color = Color.Transparent,
                                     scrollBehavior = moreScrollBehavior,
                                     isContentScrolled = moreListState.canScrollBackward,
-                                    visualContentOffset = dev.sonypods.ui.components.rememberLazyListTopBarOffset(moreListState, moreScrollBehavior),
                                     navigationIcon = {
                                         IconButton(onClick = { closeLayer() }) {
                                             dev.sonypods.ui.components.AppBackIcon(contentDescription = stringResource(R.string.cd_back))
@@ -994,7 +990,6 @@ fun MainUI(
                                     color = Color.Transparent,
                                     scrollBehavior = gestureScrollBehavior,
                                     isContentScrolled = gestureListState.canScrollBackward,
-                                    visualContentOffset = dev.sonypods.ui.components.rememberLazyListTopBarOffset(gestureListState, gestureScrollBehavior),
                                     navigationIcon = {
                                         IconButton(onClick = { closeLayer() }) {
                                             dev.sonypods.ui.components.AppBackIcon(contentDescription = stringResource(R.string.cd_back))
@@ -1051,7 +1046,6 @@ fun MainUI(
                                     color = Color.Transparent,
                                     scrollBehavior = multipointScrollBehavior,
                                     isContentScrolled = multipointListState.canScrollBackward,
-                                    visualContentOffset = dev.sonypods.ui.components.rememberLazyListTopBarOffset(multipointListState, multipointScrollBehavior),
                                     navigationIcon = {
                                         IconButton(onClick = { closeLayer() }) {
                                             dev.sonypods.ui.components.AppBackIcon(contentDescription = stringResource(R.string.cd_back))
@@ -1098,7 +1092,6 @@ fun MainUI(
                                     color = Color.Transparent,
                                     scrollBehavior = eqScrollBehavior,
                                     isContentScrolled = eqListState.canScrollBackward,
-                                    visualContentOffset = dev.sonypods.ui.components.rememberLazyListTopBarOffset(eqListState, eqScrollBehavior),
                                     navigationIcon = {
                                         IconButton(onClick = { closeLayer() }) {
                                             dev.sonypods.ui.components.AppBackIcon(contentDescription = stringResource(R.string.cd_back))
@@ -1301,14 +1294,14 @@ fun MainUI(
                                                                             ),
                                                                         ) {
                                                                             Icon(
-                                                                                imageVector = MiuixIcons.Settings,
+                                                                                painter = rememberSymbolPainter(MiuixIcons.Symbol.Settings),
                                                                                 contentDescription = stringResource(R.string.cd_more_options),
                                                                             )
                                                                         }
                                                                     } else {
                                                                         IconButton(onClick = { openBluetoothSettings() }) {
                                                                             Icon(
-                                                                                imageVector = MiuixIcons.Settings,
+                                                                                painter = rememberSymbolPainter(MiuixIcons.Symbol.Settings),
                                                                                 contentDescription = stringResource(R.string.click_action_system_settings),
                                                                             )
                                                                         }
@@ -1320,7 +1313,6 @@ fun MainUI(
                                                                         color = Color.Transparent,
                                                                         scrollBehavior = detailScrollBehavior,
                                                                         isContentScrolled = detailListState.canScrollBackward,
-                                                                        visualContentOffset = dev.sonypods.ui.components.rememberLazyListTopBarOffset(detailListState, detailScrollBehavior),
                                                                         actions = actions,
                                                                     )
                                                                 } else {
@@ -1330,7 +1322,6 @@ fun MainUI(
                                                                         color = Color.Transparent,
                                                                         scrollBehavior = detailScrollBehavior,
                                                                         isContentScrolled = detailListState.canScrollBackward,
-                                                                        visualContentOffset = dev.sonypods.ui.components.rememberLazyListTopBarOffset(detailListState, detailScrollBehavior),
                                                                         actions = actions,
                                                                     )
                                                                 }

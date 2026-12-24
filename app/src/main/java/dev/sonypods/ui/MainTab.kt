@@ -6,16 +6,15 @@ import androidx.compose.ui.res.stringResource
 import com.mercury.sonypods.R
 import dev.sonypods.ui.components.AppIcons
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.SettingsOutline as GlassSettings
-import top.yukonga.miuix.kmp.icon.glass.Info as GlassInfo
-import top.yukonga.miuix.kmp.icon.extended.Info
-import top.yukonga.miuix.kmp.icon.extended.Settings
+import top.yukonga.miuix.kmp.icon.symbol.Info
+import top.yukonga.miuix.kmp.icon.symbol.Settings
+import top.yukonga.miuix.kmp.symbol.toImageVector
 
 internal enum class MainTab(val icon: ImageVector) {
     Module(AppIcons.Home),
     Earphones(AppIcons.Headphones),
-    Settings(MiuixIcons.Settings),
-    About(MiuixIcons.Info),
+    Settings(MiuixIcons.Symbol.Settings.toImageVector()),
+    About(MiuixIcons.Symbol.Info.toImageVector()),
 }
 
 @Composable
@@ -24,11 +23,4 @@ internal fun MainTab.title(): String = when (this) {
     MainTab.Earphones -> stringResource(R.string.earphones)
     MainTab.Settings -> stringResource(R.string.settings)
     MainTab.About -> stringResource(R.string.about_tab)
-}
-
-internal val MainTab.glassIcon: ImageVector get() = when (this) {
-    MainTab.Module -> AppIcons.Home
-    MainTab.Earphones -> AppIcons.Headphones
-    MainTab.Settings -> MiuixIcons.Glass.GlassSettings
-    MainTab.About -> MiuixIcons.Glass.GlassInfo
 }

@@ -38,9 +38,10 @@ import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import dev.sonypods.ui.components.AppTextButton as TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Add
-import top.yukonga.miuix.kmp.icon.extended.More
-import top.yukonga.miuix.kmp.icon.extended.VolumeUp
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.icon.symbol.More
+import top.yukonga.miuix.kmp.icon.symbol.VolumeUp
 import dev.sonypods.ui.components.AppIconDropdownMenu as OverlayIconDropdownMenu
 import dev.sonypods.ui.components.AppOverlayDialog as OverlayDialog
 import top.yukonga.miuix.kmp.preference.SwitchPreference
@@ -230,7 +231,7 @@ internal fun MultipointSettingsPage(
                             ),
                             endActions = {
                                 Icon(
-                                    imageVector = MiuixIcons.Add,
+                                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Add),
                                     contentDescription = null,
                                     modifier = Modifier.size(20.dp),
                                     tint = MiuixTheme.colorScheme.primary,
@@ -357,7 +358,7 @@ private fun ConnectedSlotRow(
                 // endActions 的 Row 默认顶部对齐，菜单按钮带 40dp 最小高度，
                 // 裸 Icon 需要显式垂直居中才能与其对齐。
                 Icon(
-                    imageVector = MiuixIcons.VolumeUp,
+                    painter = rememberSymbolPainter(MiuixIcons.Symbol.VolumeUp),
                     contentDescription = stringResource(R.string.cd_now_playing),
                     modifier = Modifier
                         .align(Alignment.CenterVertically)
@@ -386,7 +387,7 @@ private fun ConnectedSlotRow(
                     ),
                 ) {
                     Icon(
-                        imageVector = MiuixIcons.More,
+                        painter = rememberSymbolPainter(MiuixIcons.Symbol.More),
                         contentDescription = stringResource(R.string.cd_more_options),
                         tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
                     )
@@ -419,7 +420,7 @@ private fun HistoryDeviceRow(
                 ),
             ) {
                 Icon(
-                    imageVector = MiuixIcons.More,
+                    painter = rememberSymbolPainter(MiuixIcons.Symbol.More),
                     contentDescription = stringResource(R.string.cd_more_options),
                     tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
                 )

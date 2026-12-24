@@ -24,7 +24,7 @@ internal fun MainBottomNavigation(
 ) {
     val sampling = backdrop.takeIf { blur }
     if (floating && style == 2) {
-        GlassNavigationBar(items = tabs.map { GlassNavigationItem(it.glassIcon, label = it.title()) },
+        GlassNavigationBar(items = tabs.map { GlassNavigationItem(it.icon, label = it.title()) },
             selectedIndex = tabs.indexOf(selectedTab).coerceAtLeast(0), onSelect = { onTabClick(tabs[it]) },
             backdrop = sampling, modifier = Modifier.padding(horizontal = 24.dp).zIndex(2f))
     } else if (floating && style == 1) {

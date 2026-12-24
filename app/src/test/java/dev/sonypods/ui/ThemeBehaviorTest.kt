@@ -245,18 +245,17 @@ class ThemeBehaviorTest {
 
     @Test fun shortThemePageScrollDrivesTopBarAndReturnsToUnscrolledState() {
         var list: androidx.compose.foundation.lazy.LazyListState? = null
-        var barOffset = 0f
+        lateinit var bar: TopAppBarState
         compose.setContent {
             AppTheme(glassStyle = true) {
                 val state = rememberLazyListState()
-                val scroll = MiuixScrollBehavior(rememberTopAppBarState())
-                val offset = rememberLazyListTopBarOffset(state, scroll)
-                val observedOffset = offset()
-                SideEffect { list = state; barOffset = observedOffset }
+                val barState = rememberTopAppBarState()
+                val scroll = MiuixScrollBehavior(barState)
+                SideEffect { list = state; bar = barState }
                 BarBlurHost(false, true) {
                     Scaffold(topBar = {
                         AppTopAppBar("Theme", scrollBehavior = scroll,
-                            isContentScrolled = state.canScrollBackward, visualContentOffset = offset)
+                            isContentScrolled = state.canScrollBackward)
                     }) { padding ->
                         BarBackdropContent {
                             ThemeSettingsPage(listState = state, contentPadding = padding,
@@ -270,10 +269,10 @@ class ThemeBehaviorTest {
         compose.waitForIdle()
         val observedList = checkNotNull(list)
         assertTrue(observedList.canScrollBackward)
-        assertTrue(barOffset < 0f)
+        assertTrue(bar.collapsedFraction > 0f)
         compose.onNodeWithTag("theme-page-list").performScrollToIndex(0)
         compose.waitForIdle()
         assertFalse(observedList.canScrollBackward)
-        assertEquals(0f, barOffset, .01f)
+        assertEquals(0f, bar.collapsedFraction, .01f)
     }
 }

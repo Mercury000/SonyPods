@@ -41,9 +41,9 @@ import top.yukonga.miuix.kmp.basic.Scaffold
 import dev.sonypods.ui.components.AppTopAppBar as TopAppBar
 import top.yukonga.miuix.kmp.basic.rememberTopAppBarState
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Months
-import top.yukonga.miuix.kmp.icon.extended.Refresh
-import top.yukonga.miuix.kmp.icon.extended.Settings
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.icon.symbol.Months
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import dev.sonypods.ui.components.topBarOverscroll
 
 @Composable
@@ -300,11 +300,10 @@ private fun ModuleTabPage(
                         color = Color.Transparent,
                         scrollBehavior = scrollBehavior,
                         isContentScrolled = listState.canScrollBackward,
-                        visualContentOffset = dev.sonypods.ui.components.rememberLazyListTopBarOffset(listState, scrollBehavior),
                         actions = {
                             if (logLevel == ConfigManager.LOG_LEVEL_DEBUG) {
                                 IconButton(onClick = onOpenTandemDebug) {
-                                    Icon(imageVector = MiuixIcons.Months, contentDescription = stringResource(R.string.cd_tandem_debug))
+                                    Icon(painter = rememberSymbolPainter(MiuixIcons.Symbol.Months), contentDescription = stringResource(R.string.cd_tandem_debug))
                                 }
                             }
                             IconButton(
@@ -312,7 +311,7 @@ private fun ModuleTabPage(
                                     if (!restartingScopes) onShowRestartScopeDialog()
                                 }
                             ) {
-                                Icon(imageVector = MiuixIcons.Refresh, contentDescription = stringResource(R.string.cd_restart_scope))
+                                Icon(painter = rememberSymbolPainter(MiuixIcons.Symbol.Refresh), contentDescription = stringResource(R.string.cd_restart_scope))
                             }
                         },
                     )
@@ -399,7 +398,6 @@ private fun SettingsTabPage(
                         color = Color.Transparent,
                         scrollBehavior = scrollBehavior,
                         isContentScrolled = listState.canScrollBackward,
-                        visualContentOffset = dev.sonypods.ui.components.rememberLazyListTopBarOffset(listState, scrollBehavior),
                     )
                 }
             },

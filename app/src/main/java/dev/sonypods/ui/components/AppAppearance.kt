@@ -34,8 +34,9 @@ import top.yukonga.miuix.kmp.glass.*
 import top.yukonga.miuix.kmp.layout.*
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.icon.glass.ChevronBackward
+import top.yukonga.miuix.kmp.icon.symbol.Back
+import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
@@ -50,9 +51,8 @@ private val LocalGlassBarButtons = staticCompositionLocalOf { false }
 @Composable
 internal fun AppAppearanceHost(glassStyle: Boolean, content: @Composable () -> Unit) {
     val background = MiuixTheme.colorScheme.surface
-    val backdrop = if (glassStyle && isRuntimeShaderSupported()) rememberLayerBackdrop {
-        drawRect(background)
-        drawContent()
+    val backdrop = if (glassStyle && isRuntimeShaderSupported()) {
+        rememberLayerBackdrop(backgroundColor = background)
     } else null
     CompositionLocalProvider(LocalGlassStyle provides glassStyle, LocalAppearanceBackdrop provides backdrop) {
         content()
@@ -67,7 +67,7 @@ internal fun AppearanceBackdropContent(content: @Composable () -> Unit) {
     }
 }
 
-/** Apply the recharge control's neutral ink to all nested labels and action values. */
+/** Use the glass button foreground for nested labels and action values. */
 @Composable
 private fun OverlayAppearanceContent(glass: Boolean, content: @Composable () -> Unit) {
     val scheme = MiuixTheme.colorScheme
@@ -82,12 +82,12 @@ private fun OverlayAppearanceContent(glass: Boolean, content: @Composable () -> 
     }
 }
 
-/** Forward layout and dismissal to Miuix; only the surface changes with the appearance. */
+/** Keep the dialog mounted while its material and motion follow the appearance. */
 @Composable
 internal fun AppOverlayDialog(
     show: Boolean, modifier: Modifier = Modifier, title: String? = null,
     titleColor: Color = DialogDefaults.titleColor(), summary: String? = null,
-    summaryColor: Color = DialogDefaults.summaryColor(), backgroundColor: Color = DialogDefaults.backgroundColor(),
+    summaryColor: Color = DialogDefaults.summaryColor(), backgroundColor: Color = Color.Unspecified,
     enableWindowDim: Boolean = true, onDismissRequest: (() -> Unit)? = null,
     onDismissFinished: (() -> Unit)? = null, outsideMargin: DpSize = DialogDefaults.outsideMargin,
     insideMargin: DpSize = DialogDefaults.insideMargin, defaultWindowInsetsPadding: Boolean = true,
@@ -96,15 +96,21 @@ internal fun AppOverlayDialog(
     content: @Composable () -> Unit,
 ) {
     val glass = LocalGlassStyle.current
+    val resolvedBackground = when {
+        backgroundColor != Color.Unspecified -> backgroundColor
+        glass -> GlassDialogDefaults.containerColor()
+        else -> DialogDefaults.backgroundColor()
+    }
     OverlayDialog(show = show, modifier = modifier, title = title, titleColor = titleColor,
         summary = summary, summaryColor = if (glass && summaryColor == DialogDefaults.summaryColor())
-            GlassDialogButtonDefaults.buttonColors().contentColor else summaryColor, backgroundColor = backgroundColor,
+            GlassDialogButtonDefaults.buttonColors().contentColor else summaryColor, backgroundColor = resolvedBackground,
         enableWindowDim = enableWindowDim, onDismissRequest = onDismissRequest, onDismissFinished = onDismissFinished,
         outsideMargin = outsideMargin, insideMargin = insideMargin,
         defaultWindowInsetsPadding = defaultWindowInsetsPadding, renderInRootScaffold = renderInRootScaffold,
         maxWidth = maxWidth, largeScreen = largeScreen, cornerRadius = cornerRadius,
         dimColor = if (glass) GlassDialogDefaults.ScrimColor else MiuixTheme.colorScheme.windowDimming,
-        surface = if (glass) glassDialogSurface(LocalAppearanceBackdrop.current, containerColor = backgroundColor) else null,
+        motion = if (glass) DialogMotion.Glass else DialogMotion.Default,
+        surface = if (glass) glassDialogSurface(LocalAppearanceBackdrop.current, containerColor = resolvedBackground) else null,
         content = { OverlayAppearanceContent(glass, content) })
 }
 
@@ -112,7 +118,7 @@ internal fun AppOverlayDialog(
 internal fun AppOverlayBottomSheet(
     show: Boolean, modifier: Modifier = Modifier, title: String? = null,
     startAction: @Composable (() -> Unit)? = null, endAction: @Composable (() -> Unit)? = null,
-    backgroundColor: Color = BottomSheetDefaults.backgroundColor(), enableWindowDim: Boolean = true,
+    backgroundColor: Color = Color.Unspecified, enableWindowDim: Boolean = true,
     cornerRadius: Dp = BottomSheetDefaults.cornerRadius, sheetMaxWidth: Dp = BottomSheetDefaults.maxWidth,
     onDismissRequest: (() -> Unit)? = null, onDismissFinished: (() -> Unit)? = null,
     outsideMargin: DpSize = BottomSheetDefaults.outsideMargin, insideMargin: DpSize = BottomSheetDefaults.insideMargin,
@@ -121,14 +127,22 @@ internal fun AppOverlayBottomSheet(
     content: @Composable () -> Unit,
 ) {
     val glass = LocalGlassStyle.current
+    val backdrop = LocalAppearanceBackdrop.current
+    val resolvedBackground = when {
+        backgroundColor != Color.Unspecified -> backgroundColor
+        glass && backdrop != null && isRuntimeShaderSupported() -> MiuixTheme.colorScheme.background
+        glass -> GlassBottomSheetDefaults.containerColor()
+        else -> BottomSheetDefaults.backgroundColor()
+    }
     OverlayBottomSheet(show = show, modifier = modifier, title = title, startAction = startAction, endAction = endAction,
-        backgroundColor = backgroundColor, enableWindowDim = enableWindowDim, cornerRadius = cornerRadius,
+        backgroundColor = resolvedBackground, enableWindowDim = enableWindowDim, cornerRadius = cornerRadius,
         sheetMaxWidth = sheetMaxWidth, onDismissRequest = onDismissRequest, onDismissFinished = onDismissFinished,
         outsideMargin = outsideMargin, insideMargin = insideMargin, defaultWindowInsetsPadding = defaultWindowInsetsPadding,
         dragHandleColor = dragHandleColor, allowDismiss = allowDismiss, enableNestedScroll = enableNestedScroll,
         renderInRootScaffold = renderInRootScaffold,
         dimColor = if (glass) GlassBottomSheetDefaults.ScrimColor else MiuixTheme.colorScheme.windowDimming,
-        surface = if (glass) glassBottomSheetSurface(LocalAppearanceBackdrop.current, containerColor = backgroundColor) else null,
+        motion = if (glass) SheetMotion.Glass else SheetMotion.Default,
+        surface = if (glass) glassBottomSheetSurface(backdrop, containerColor = resolvedBackground) else null,
         content = { OverlayAppearanceContent(glass, content) })
 }
 
@@ -142,7 +156,7 @@ internal fun AppTopAppBar(
     scrollBehavior: ScrollBehavior? = null, defaultWindowInsetsPadding: Boolean = true,
     titlePadding: Dp = TopAppBarDefaults.TitlePadding, navigationIconPadding: Dp = TopAppBarDefaults.NavigationIconPadding,
     actionIconPadding: Dp = TopAppBarDefaults.ActionIconPadding, bottomContent: @Composable () -> Unit = {},
-    isContentScrolled: Boolean? = null, visualContentOffset: (() -> Float)? = null,
+    isContentScrolled: Boolean? = null,
 ) {
     val navigationTitleAlpha = LocalMainNavigationTitleAlpha.current
     val expandable = !isMainNavigationWideScreen()
@@ -150,7 +164,7 @@ internal fun AppTopAppBar(
         AppGlassTopAppBar(title = title, largeTitle = largeTitle, subtitle = subtitle,
             modifier = modifier, titleAlpha = { titleColor.alpha * navigationTitleAlpha() }, expandable = expandable,
             scrollBehavior = scrollBehavior, isContentScrolled = isContentScrolled,
-            visualContentOffset = visualContentOffset, navigationIcon = navigationIcon,
+            navigationIcon = navigationIcon,
             actions = actions, bottomContent = bottomContent,
             defaultWindowInsetsPadding = defaultWindowInsetsPadding)
     } else {
@@ -178,7 +192,6 @@ internal fun AppSmallTopAppBar(
     actionIconPadding: Dp = TopAppBarDefaults.ActionIconPadding, bottomContent: @Composable () -> Unit = {},
     backgroundAlpha: () -> Float = { 1f },
     isContentScrolled: Boolean? = null,
-    visualContentOffset: (() -> Float)? = null,
     glassStyle: Boolean = LocalGlassStyle.current,
 ) {
     val glass = glassStyle
@@ -189,7 +202,6 @@ internal fun AppSmallTopAppBar(
         if (glass) {
             AppGlassTopAppBar(title = title, modifier = modifier,
                 isContentScrolled = scrolled, scrollBehavior = scrollBehavior,
-                visualContentOffset = visualContentOffset,
                 titleAlpha = { titleColor.alpha * navigationTitleAlpha() }, backgroundAlpha = backgroundAlpha,
                 expandable = false,
                 subtitle = subtitle, navigationIcon = navigationIcon, actions = actions,
@@ -220,24 +232,31 @@ private fun AppGlassTopAppBar(
     title: String, modifier: Modifier,
     expandable: Boolean = true,
     largeTitle: String = title, subtitle: String = "", scrollBehavior: ScrollBehavior?,
-    isContentScrolled: Boolean?, visualContentOffset: (() -> Float)?,
+    isContentScrolled: Boolean?,
     titleAlpha: () -> Float, backgroundAlpha: () -> Float = { 1f },
     navigationIcon: @Composable () -> Unit, actions: @Composable RowScope.() -> Unit,
     bottomContent: @Composable () -> Unit, defaultWindowInsetsPadding: Boolean,
 ) {
     val backdrop = LocalBarBlurBackdrop.current
-    val scrolled = isContentScrolled ?: (scrollBehavior?.state?.contentOffset?.let { it < 0f } ?: true)
+    val state = scrollBehavior?.state
+    val scrolled = isContentScrolled ?: (state?.contentOffset?.let { it < 0f } ?: true)
+    // A jump to item zero bypasses nested scroll and can leave the glass band collapsed.
+    LaunchedEffect(state, isContentScrolled) {
+        if (isContentScrolled == false && state != null && state.contentOffset < -1f) {
+            state.contentOffset = 0f
+            state.heightOffset = 0f
+        }
+    }
     CompositionLocalProvider(LocalGlassBarButtons provides true) {
         GlassTopAppBar(title = title, largeTitle = largeTitle, subtitle = subtitle,
             expandable = expandable,
             modifier = modifier.testTag("glass-top-bar"), backdrop = backdrop,
-            isContentScrolled = scrolled, visualContentOffset = visualContentOffset,
+            isContentScrolled = scrolled,
             // This is Glass Top Bar Progressive Blur, not the demo's global Enable Blur Effect.
             // Native defaults retain the gradient band and button material when it is off.
             progressiveBlur = LocalTopBarBlurEnabled.current, scrollBehavior = scrollBehavior,
             titleAlpha = titleAlpha, backgroundAlpha = backgroundAlpha,
             navigationIcon = navigationIcon, actions = {
-                // The demo groups multiple glass actions explicitly; siblings in the slot overlap.
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically, content = actions)
             }, bottomContent = bottomContent,
@@ -277,7 +296,8 @@ internal fun AppBackIcon(contentDescription: String? = "返回", modifier: Modif
     tint: Color = LocalContentColor.current) {
     val glass = LocalGlassBarButtons.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    Icon(if (glass) MiuixIcons.Glass.ChevronBackward else MiuixIcons.Back, contentDescription,
+    Icon(rememberSymbolPainter(if (glass) MiuixIcons.Symbol.ChevronBackward else MiuixIcons.Symbol.Back),
+        contentDescription,
         modifier.then(if (glass) Modifier.size(28.dp) else Modifier)
             .graphicsLayer { if (rtl) scaleX = -1f }, tint)
 }
@@ -286,23 +306,29 @@ internal fun AppBackIcon(contentDescription: String? = "返回", modifier: Modif
 @Composable
 private fun InlineGlassTabs(
     tabs: List<String>, selected: Int, onSelected: (Int) -> Unit, modifier: Modifier,
-    minWidth: Dp, maxWidth: Dp, height: Dp, spacing: Dp, segmented: Boolean, contentAlignment: Alignment,
+    height: Dp, spacing: Dp, segmented: Boolean, contentAlignment: Alignment,
+    minTabWidth: Dp,
 ) {
     val surface = MiuixTheme.colorScheme.surface
-    val inlineBackdrop = rememberLayerBackdrop { drawRect(surface) }
     val overlayBackdrop = LocalAppearanceBackdrop.current.takeIf { LocalGlassOverlay.current }
-    val backdrop = overlayBackdrop ?: inlineBackdrop
-    Box(Modifier.fillMaxWidth().then(modifier).height(height), contentAlignment = contentAlignment) {
-        val tabModifier = Modifier.widthIn(
-            min = minWidth * tabs.size + spacing * (tabs.size - 1),
-            max = maxWidth * tabs.size + spacing * (tabs.size - 1)).fillMaxWidth()
-        Box(tabModifier) {
-            val underlayShape = if (segmented) GlassSegmentedTabRowDefaults.shape(height)
+    val backdrop = overlayBackdrop ?: rememberLayerBackdrop(backgroundColor = surface)
+    // Page controls use the resting track. Overlays sample the page behind them.
+    val surfaceAlpha = if (segmented && overlayBackdrop == null) 0f else 1f
+    Box(Modifier.fillMaxWidth(), contentAlignment = contentAlignment) {
+        Box(modifier.fillMaxWidth().height(height)) {
+            val scrollable = tabs.size > 4
+            val underlayShape = if (segmented && !scrollable) GlassSegmentedTabRowDefaults.shape(height)
                 else androidx.compose.ui.graphics.RectangleShape
-            if (overlayBackdrop == null) Box(Modifier.matchParentSize().clip(underlayShape).layerBackdrop(inlineBackdrop))
-            if (segmented) {
+            if (overlayBackdrop == null) Box(Modifier.matchParentSize().clip(underlayShape).layerBackdrop(backdrop))
+            if (scrollable) {
+                GlassScrollableTabRow(tabs = tabs, selectedIndex = selected, onSelect = onSelected,
+                    backdrop = backdrop, modifier = Modifier.fillMaxWidth(), height = height,
+                    tabGap = spacing.coerceAtLeast(GlassTabRowDefaults.TabGap), minTabWidth = minTabWidth,
+                    shadow = null, surfaceAlpha = surfaceAlpha)
+            } else if (segmented) {
                 GlassSegmentedTabRow(tabs = tabs, selectedIndex = selected, onSelect = onSelected,
-                    backdrop = backdrop, modifier = Modifier.fillMaxWidth(), height = height, shadow = null)
+                    backdrop = backdrop, modifier = Modifier.fillMaxWidth(), height = height, shadow = null,
+                    surfaceAlpha = surfaceAlpha)
             } else {
                 GlassTabRow(tabs = tabs, selectedIndex = selected, onSelect = onSelected, backdrop = backdrop,
                     modifier = Modifier.fillMaxWidth(), height = height, tabGap = spacing, shadow = null)
@@ -320,8 +346,9 @@ internal fun AppTabRow(
     contentAlignment: Alignment = Alignment.Center, listState: LazyListState? = null,
     interactionSource: MutableInteractionSource? = null, indication: Indication? = null,
 ) {
-    if (LocalGlassStyle.current && tabs.size in 2..4 && selectedTabIndex in tabs.indices) {
-        InlineGlassTabs(tabs, selectedTabIndex, onTabSelected, modifier, minWidth, maxWidth, height, itemSpacing, false, contentAlignment)
+    if (LocalGlassStyle.current && selectedTabIndex in tabs.indices) {
+        InlineGlassTabs(tabs, selectedTabIndex, onTabSelected, modifier, height, itemSpacing, false,
+            contentAlignment, minWidth)
     } else TabRow(tabs, selectedTabIndex, onTabSelected, modifier, colors, minWidth, maxWidth, height,
         cornerRadius, itemSpacing, contentAlignment, listState, interactionSource, indication)
 }
@@ -335,8 +362,9 @@ internal fun AppTabRowWithContour(
     contentAlignment: Alignment = Alignment.Center, listState: LazyListState? = null,
     interactionSource: MutableInteractionSource? = null, indication: Indication? = null,
 ) {
-    if (LocalGlassStyle.current && tabs.size in 2..4 && selectedTabIndex in tabs.indices) {
-        InlineGlassTabs(tabs, selectedTabIndex, onTabSelected, modifier, minWidth, maxWidth, height, itemSpacing, true, contentAlignment)
+    if (LocalGlassStyle.current && selectedTabIndex in tabs.indices) {
+        InlineGlassTabs(tabs, selectedTabIndex, onTabSelected, modifier, height, itemSpacing, true,
+            contentAlignment, minWidth)
     } else TabRowWithContour(tabs, selectedTabIndex, onTabSelected, modifier, colors, minWidth, maxWidth, height,
         cornerRadius, itemSpacing, contentAlignment, listState, interactionSource, indication)
 }

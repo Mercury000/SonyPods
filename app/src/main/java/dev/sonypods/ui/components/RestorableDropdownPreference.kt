@@ -24,6 +24,7 @@ import top.yukonga.miuix.kmp.basic.*
 import top.yukonga.miuix.kmp.popup.OverlayDropdownPopup
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.glass.GlassDropdownPopup
+import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
 import top.yukonga.miuix.kmp.glass.GlassPopupSizing
 import top.yukonga.miuix.kmp.glass.glassPopupAnchorValue
@@ -100,7 +101,7 @@ internal fun RestorableDropdownPreference(
             Box(Modifier.fillMaxSize()) {
                 GlassDropdownPopup(show = expanded && actualEnabled, onDismissRequest = { expanded = false },
                     anchorBounds = rowBounds, backdrop = backdrop, anchor = anchor,
-                    sizing = GlassPopupSizing(maxHeight = maxHeight ?: 500.dp)) {
+                    sizing = GlassPopupSizing(maxHeight = maxHeight ?: GlassPopupDefaults.MaxHeight)) {
                     // The public popup removes its content when the exit finishes. Keep the
                     // Scaffold host alive until then, so its input shield cannot truncate the arc.
                     val currentExpanded by rememberUpdatedState(expanded)
