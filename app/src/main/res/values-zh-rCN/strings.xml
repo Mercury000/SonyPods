@@ -77,6 +77,8 @@
     <string name="blur_top_bar">顶栏模糊</string>
     <string name="nav_transition_style">转场风格</string>
     <string name="swipe_back">滑动返回</string>
+    <string name="predictive_back">预测性返回</string>
+    <string name="predictive_back_summary">启用预测性返回手势动画</string>
     <string name="expand_navigation">展开导航</string>
     <string name="collapse_navigation">收起导航</string>
     <string name="settings_section_module">模块设置</string>

@@ -18,6 +18,7 @@ internal data class AppearanceSettings(
     val blurTopBar: Boolean = true,
     val glassStyle: Boolean = true,
     val swipeBack: Boolean = false,
+    val predictiveBack: Boolean = true,
     val navTransitionStyle: Int = 0,
 ) {
     fun selectTheme(value: Int): AppearanceSettings {
@@ -45,6 +46,7 @@ class ThemeSettings(private val prefs: SharedPreferences) {
     val blurTopBar = ui { it.blurTopBar }
     val glassStyle = ui { it.glassStyle }
     val swipeBack = ui { it.swipeBack }
+    val predictiveBack = ui { it.predictiveBack }
     val navTransitionStyle = option(0..1) { it.navTransitionStyle }
 
     private fun read(): AppearanceSettings {
@@ -66,6 +68,7 @@ class ThemeSettings(private val prefs: SharedPreferences) {
             blurTopBar = prefs.getBoolean("blur_top_bar", true),
             glassStyle = prefs.getBoolean("glass_style", true),
             swipeBack = prefs.getBoolean("swipe_back", false),
+            predictiveBack = predictiveBackEnabled(prefs),
             navTransitionStyle = prefs.getInt("nav_transition_style", 0),
         )
     }
@@ -84,6 +87,7 @@ class ThemeSettings(private val prefs: SharedPreferences) {
             .putInt("floating_bottom_bar_style", value.floatingBottomBarStyle)
             .putBoolean("blur_bottom_bar", value.blurBottomBar).putBoolean("blur_top_bar", value.blurTopBar)
             .putBoolean("glass_style", value.glassStyle).putBoolean("swipe_back", value.swipeBack)
+            .putBoolean(KEY_PREDICTIVE_BACK, value.predictiveBack)
             .putInt("nav_transition_style", value.navTransitionStyle).apply()
         snapshot.value = value
     }
@@ -95,7 +99,16 @@ class ThemeSettings(private val prefs: SharedPreferences) {
     fun setBlurTop(value: Boolean) = change { it.copy(blurTopBar = value) }
     fun setGlassStyle(value: Boolean) = change { it.copy(glassStyle = value) }
     fun setSwipeBack(value: Boolean) = change { it.copy(swipeBack = value) }
+    fun setPredictiveBack(value: Boolean) = change { it.copy(predictiveBack = value) }
     fun setNavTransitionStyle(value: Int) = change { it.copy(navTransitionStyle = value.coerceIn(0, 1)) }
+
+    companion object {
+        private const val KEY_PREDICTIVE_BACK = "predictive_back"
+
+        /** Readable before any activity exists, e.g. from [dev.sonypods.SonyPodsApp]. */
+        fun predictiveBackEnabled(prefs: SharedPreferences): Boolean =
+            prefs.getBoolean(KEY_PREDICTIVE_BACK, true)
+    }
 }
 
 /** Activities share live appearance preferences for as long as their content is composed. */

@@ -156,6 +156,7 @@ class ThemeBehaviorTest {
                         blurBottomBar = settings.blurBottomBar, onBlurBottomBarChange = settings::setBlurBottom,
                         blurTopBar = settings.blurTopBar, onBlurTopBarChange = settings::setBlurTop,
                         swipeBack = settings.swipeBack, onSwipeBackChange = settings::setSwipeBack,
+                        predictiveBack = settings.predictiveBack, onPredictiveBackChange = settings::setPredictiveBack,
                         navTransitionStyle = settings.navTransitionStyle, onNavTransitionStyleChange = settings::setNavTransitionStyle)
                 }
             }
@@ -175,6 +176,9 @@ class ThemeBehaviorTest {
         compose.onNodeWithText("AOSP").performClick()
         compose.waitForIdle()
         assertEquals(1, settings.navTransitionStyle.value)
+        compose.onNodeWithText(label(R.string.predictive_back)).performScrollTo().performClick()
+        compose.waitForIdle()
+        assertFalse(settings.predictiveBack.value)
     }
 
     @Test

@@ -46,6 +46,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.key
+import androidx.activity.compose.LocalActivity
+import dev.sonypods.PredictiveBack
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.navBackStackOf
 import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
@@ -145,6 +147,7 @@ fun MainUI(
     val onBlurBottomBarChange = settings::setBlurBottom
     val onBlurTopBarChange = settings::setBlurTop
     val context = LocalContext.current
+    val activity = LocalActivity.current
     val coroutineScope = rememberCoroutineScope()
     // 声压轮询门控的一部分:模块是否在前台(后台时 composition 仍在,须显式观察)。
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -799,6 +802,12 @@ fun MainUI(
                                     onGlassStyleChange = settings::setGlassStyle,
                                     swipeBack = settings.swipeBack,
                                     onSwipeBackChange = settings::setSwipeBack,
+                                    predictiveBack = settings.predictiveBack,
+                                    onPredictiveBackChange = { enabled ->
+                                        settings.setPredictiveBack(enabled)
+                                        PredictiveBack.apply(context.applicationInfo, enabled)
+                                        activity?.recreate()
+                                    },
                                     navTransitionStyle = settings.navTransitionStyle,
                                     onNavTransitionStyleChange = settings::setNavTransitionStyle,
                                 )

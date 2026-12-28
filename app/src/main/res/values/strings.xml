@@ -76,6 +76,8 @@
     <string name="blur_top_bar">Blur Top Bar</string>
     <string name="nav_transition_style">Transition Style</string>
     <string name="swipe_back">Swipe Back</string>
+    <string name="predictive_back">Predictive Back</string>
+    <string name="predictive_back_summary">Enable predictive back gesture animation</string>
     <string name="expand_navigation">Expand navigation</string>
     <string name="collapse_navigation">Collapse navigation</string>
     <string name="settings_section_module">Module settings</string>

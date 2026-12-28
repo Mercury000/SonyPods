@@ -29,6 +29,7 @@ class ThemeSettingsTest {
         assertTrue(settings.blurBottomBar.value)
         assertTrue(settings.blurTopBar.value)
         assertFalse(settings.swipeBack.value)
+        assertTrue(settings.predictiveBack.value)
         assertEquals(0, settings.navTransitionStyle.value)
     }
 
@@ -73,9 +74,11 @@ class ThemeSettingsTest {
         settings.setFloatingStyle(0)
         assertTrue(settings.floatingBottomBar.value)
         settings.setSwipeBack(true)
+        settings.setPredictiveBack(false)
         settings.setNavTransitionStyle(1)
         val reopened = ThemeSettings(prefs)
         assertTrue(reopened.swipeBack.value)
+        assertFalse(reopened.predictiveBack.value)
         assertEquals(1, reopened.navTransitionStyle.value)
     }
 

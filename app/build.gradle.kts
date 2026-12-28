@@ -311,6 +311,7 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.dexkit)
     implementation(libs.about.libraries.core)
+    implementation(libs.hiddenapibypass)
 
     // Compose
     implementation(platform(libs.compose.bom))

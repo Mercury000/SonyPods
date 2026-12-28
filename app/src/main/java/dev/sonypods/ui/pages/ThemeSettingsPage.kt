@@ -38,6 +38,8 @@ fun ThemeSettingsPage(
     onGlassStyleChange: (Boolean) -> Unit = {},
     swipeBack: State<Boolean> = mutableStateOf(false),
     onSwipeBackChange: (Boolean) -> Unit = {},
+    predictiveBack: State<Boolean> = mutableStateOf(true),
+    onPredictiveBackChange: (Boolean) -> Unit = {},
     navTransitionStyle: State<Int> = mutableStateOf(0),
     onNavTransitionStyleChange: (Int) -> Unit = {},
     listState: LazyListState = rememberLazyListState(),
@@ -120,6 +122,12 @@ fun ThemeSettingsPage(
                         title = stringResource(R.string.swipe_back),
                         checked = swipeBack.value,
                         onCheckedChange = { onSwipeBackChange(it) },
+                    )
+                    SwitchPreference(
+                        title = stringResource(R.string.predictive_back),
+                        summary = stringResource(R.string.predictive_back_summary),
+                        checked = predictiveBack.value,
+                        onCheckedChange = { onPredictiveBackChange(it) },
                     )
                 }
             }

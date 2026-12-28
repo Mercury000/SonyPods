@@ -1,6 +1,7 @@
 package dev.sonypods
 
 import android.app.Application
+import android.content.Context
 import android.util.Log
 import dev.sonypods.config.CloudModelInfoSync
 import dev.sonypods.config.ConfigManager
@@ -8,6 +9,7 @@ import dev.sonypods.config.LegacyConfigMigrator
 import dev.sonypods.config.PodImagePrefs
 import dev.sonypods.bridge.ModelImageSync
 import dev.sonypods.device.HeadsetRegistry
+import dev.sonypods.ui.ThemeSettings
 import io.github.libxposed.service.XposedService
 import io.github.libxposed.service.XposedServiceHelper
 import java.util.concurrent.CopyOnWriteArraySet
@@ -19,6 +21,8 @@ class SonyPodsApp : Application(), XposedServiceHelper.OnServiceListener {
         // prefs file into their own file before any activity reads them. The legacy file
         // itself survives until the store binding transaction has drained it below.
         LegacyConfigMigrator.migrateUiPrefs(this)
+        val uiPrefs = getSharedPreferences(LegacyConfigMigrator.UI_PREFS_NAME, Context.MODE_PRIVATE)
+        PredictiveBack.apply(this, ThemeSettings.predictiveBackEnabled(uiPrefs))
         // Fetch/update the app-owned cloud cache independently of the Hook process.
         // Hooked processes consume the published Remote File, never this app Pref.
         CloudModelInfoSync.initialize(this)

@@ -16,6 +16,7 @@ miuix = "0.9.5-rc06"
 junit = "4.13.2"
 dexkit = "2.2.0"
 aboutLibraries = "15.3.0"
+hiddenapibypass = "6.2"
 
 [plugins]
 agp-app = { id = "com.android.application", version.ref = "agp" }
@@ -48,6 +49,7 @@ focus-api = { group = "com.xzakota.hyper.notification", name = "focus-api", vers
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 dexkit = { group = "org.luckypray", name = "dexkit", version.ref = "dexkit" }
 about-libraries-core = { module = "com.mikepenz:aboutlibraries-core", version.ref = "aboutLibraries" }
+hiddenapibypass = { module = "org.lsposed.hiddenapibypass:hiddenapibypass", version.ref = "hiddenapibypass" }
 
 miuix-glass = { group = "top.yukonga.miuix.kmp", name = "miuix-glass-android", version.ref = "miuix" }
 miuix-material = { group = "top.yukonga.miuix.kmp", name = "miuix-material-android", version.ref = "miuix" }
